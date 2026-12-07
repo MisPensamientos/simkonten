@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ContentFileController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\UserController;
@@ -10,6 +11,10 @@ Route::get('/', fn () => redirect()->route('login'))->name('home');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.store');
+
+Route::get('/media/signed/{contentFile}', [ContentFileController::class, 'serveSigned'])
+    ->name('media.temporary-signed')
+    ->middleware('signed');
 
 Route::middleware(['auth', 'role:admin,user'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
@@ -21,6 +26,12 @@ Route::middleware(['auth', 'role:admin,user'])->group(function () {
     })->name('dashboard');
 
     Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('contents/{content}/files', [ContentFileController::class, 'index'])->name('contents.files.index');
+        Route::post('contents/{content}/files', [ContentFileController::class, 'store'])->name('contents.files.store');
+        Route::get('contents/{content}/files/{file}/preview', [ContentFileController::class, 'preview'])->name('contents.files.preview');
+        Route::get('contents/{content}/files/{file}/download', [ContentFileController::class, 'download'])->name('contents.files.download');
+        Route::delete('contents/{content}/files/{file}', [ContentFileController::class, 'destroy'])->name('contents.files.destroy');
+
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
         Route::patch('notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
 
