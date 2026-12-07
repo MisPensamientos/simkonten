@@ -45,7 +45,7 @@
             </div>
 
             <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                <form method="GET" action="{{ route('admin.contents.index') }}" class="relative hidden md:block">
+                <form method="GET" action="{{ \Illuminate\Support\Facades\Route::has('admin.contents.index') ? route('admin.contents.index') : '#' }}" class="relative hidden md:block">
                     <label for="global-search" class="sr-only">Cari konten</label>
                     <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-soft-500">
                         <x-heroicon-o-magnifying-glass class="h-4 w-4" aria-hidden="true" />
@@ -68,7 +68,7 @@
                             ->exists();
                     @endphp
                     <a
-                        href="{{ route('admin.instagram-accounts.index') }}"
+                        href="{{ \Illuminate\Support\Facades\Route::has('admin.instagram-accounts.index') ? route('admin.instagram-accounts.index') : '#' }}"
                         class="hidden items-center gap-1.5 rounded-pill border border-line-200 bg-surface px-2.5 py-1 text-[11px] font-medium text-navy-800 transition hover:border-line-300 sm:inline-flex"
                         title="{{ $igConnected ? 'Akun Instagram terhubung' : 'Belum ada akun Instagram terhubung' }}"
                     >
@@ -77,7 +77,7 @@
                     </a>
                 @endif
 
-                <a href="{{ route($notificationRoute) }}" class="relative inline-flex h-10 w-10 items-center justify-center rounded-control text-soft-500 transition hover:bg-canvas-200 hover:text-navy-900" aria-label="Notifikasi{{ $unreadNotificationCount ? ': '.$unreadNotificationCount.' belum dibaca' : '' }}">
+                <a href="{{ \Illuminate\Support\Facades\Route::has($notificationRoute) ? route($notificationRoute) : '#' }}" class="relative inline-flex h-10 w-10 items-center justify-center rounded-control text-soft-500 transition hover:bg-canvas-200 hover:text-navy-900" aria-label="Notifikasi{{ $unreadNotificationCount ? ': '.$unreadNotificationCount.' belum dibaca' : '' }}">
                     <x-heroicon-o-bell class="h-[18px] w-[18px]" aria-hidden="true" />
                     @if ($unreadNotificationCount > 0)
                         <span class="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-accent ring-2 ring-canvas-100" aria-hidden="true"></span>
@@ -103,7 +103,7 @@
                             </div>
                             @if (\Illuminate\Support\Facades\View::exists('components.push-subscription-control'))
                                 <x-separator />
-                                <x-push-subscription-control :public-key="config('services.web_push.vapid_public_key')" />
+                                @include('components.push-subscription-control', ['publicKey' => config('services.web_push.vapid_public_key')])
                             @endif
                             <x-separator />
                             <form method="POST" action="{{ route('logout') }}">

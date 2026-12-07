@@ -19,7 +19,7 @@
                     Dashboard
                 </x-sidebar-link>
                 @if (auth()->user()->isAdmin())
-                    <x-sidebar-link href="{{ route('admin.review.index') }}" :active="request()->routeIs('admin.review.*')" icon="logs">
+                    <x-sidebar-link href="{{ \Illuminate\Support\Facades\Route::has('admin.review.index') ? route('admin.review.index') : '#' }}" :active="request()->routeIs('admin.review.*')" icon="logs">
                         Tinjauan
                     </x-sidebar-link>
                 @endif
@@ -27,7 +27,7 @@
 
             <p class="px-4 pb-1 pt-4 text-xs font-medium text-soft-600">Konten</p>
             <div class="space-y-1">
-                <x-sidebar-link href="{{ route('admin.contents.index') }}" :active="request()->routeIs('admin.contents.*')" icon="contents">
+                <x-sidebar-link href="{{ \Illuminate\Support\Facades\Route::has('admin.contents.index') ? route('admin.contents.index') : '#' }}" :active="request()->routeIs('admin.contents.*')" icon="contents">
                     {{ auth()->user()->isAdmin() ? 'Konten' : 'Konten Saya' }}
                 </x-sidebar-link>
             </div>
@@ -35,10 +35,10 @@
             @if (auth()->user()->isAdmin())
                 <p class="px-4 pb-1 pt-4 text-xs font-medium text-soft-600">Publikasi dan Laporan</p>
                 <div class="space-y-1">
-                    <x-sidebar-link href="{{ route('admin.instagram-accounts.index') }}" :active="request()->routeIs('admin.instagram-accounts.*')" icon="instagram">
+                    <x-sidebar-link href="{{ \Illuminate\Support\Facades\Route::has('admin.instagram-accounts.index') ? route('admin.instagram-accounts.index') : '#' }}" :active="request()->routeIs('admin.instagram-accounts.*')" icon="instagram">
                         Akun Instagram
                     </x-sidebar-link>
-                    <x-sidebar-link href="{{ route('admin.reports.contents') }}" :active="request()->routeIs('admin.reports.*')" icon="reports">
+                    <x-sidebar-link href="{{ \Illuminate\Support\Facades\Route::has('admin.reports.contents') ? route('admin.reports.contents') : '#' }}" :active="request()->routeIs('admin.reports.*')" icon="reports">
                         Laporan
                     </x-sidebar-link>
                 </div>
@@ -47,15 +47,15 @@
             <p class="px-4 pb-1 pt-4 text-xs font-medium text-soft-600">Operasional</p>
             <div class="space-y-1">
                 @if (auth()->user()->isAdmin())
-                    <x-sidebar-link href="{{ route('admin.calendar') }}" :active="request()->routeIs('admin.calendar')" icon="calendar">
+                    <x-sidebar-link href="{{ \Illuminate\Support\Facades\Route::has('admin.calendar') ? route('admin.calendar') : '#' }}" :active="request()->routeIs('admin.calendar')" icon="calendar">
                         Kalender
                     </x-sidebar-link>
                 @else
-                    <x-sidebar-link href="{{ route('workspace.schedules') }}" :active="request()->routeIs('workspace.schedules')" icon="calendar">
+                    <x-sidebar-link href="{{ \Illuminate\Support\Facades\Route::has('workspace.schedules') ? route('workspace.schedules') : '#' }}" :active="request()->routeIs('workspace.schedules')" icon="calendar">
                         Jadwal
                     </x-sidebar-link>
                 @endif
-                <x-sidebar-link href="{{ route('admin.notifications.index') }}" :active="request()->routeIs('admin.notifications.*')" icon="notifications">
+                <x-sidebar-link href="{{ \Illuminate\Support\Facades\Route::has('admin.notifications.index') ? route('admin.notifications.index') : '#' }}" :active="request()->routeIs('admin.notifications.*')" icon="notifications">
                     Notifikasi
                 </x-sidebar-link>
             </div>
@@ -63,10 +63,10 @@
             @if (auth()->user()->isAdmin())
                 <p class="px-4 pb-1 pt-4 text-xs font-medium text-soft-600">Administrasi</p>
                 <div class="space-y-1">
-                    <x-sidebar-link href="{{ route('admin.users.index') }}" :active="request()->routeIs('admin.users.*')" icon="users">
+                    <x-sidebar-link href="{{ \Illuminate\Support\Facades\Route::has('admin.users.index') ? route('admin.users.index') : '#' }}" :active="request()->routeIs('admin.users.*')" icon="users">
                         Pengguna
                     </x-sidebar-link>
-                    <x-sidebar-link href="{{ route('admin.activity-logs.index') }}" :active="request()->routeIs('admin.activity-logs.*')" icon="logs">
+                    <x-sidebar-link href="{{ \Illuminate\Support\Facades\Route::has('admin.activity-logs.index') ? route('admin.activity-logs.index') : '#' }}" :active="request()->routeIs('admin.activity-logs.*')" icon="logs">
                         Log Aktivitas
                     </x-sidebar-link>
                 </div>
