@@ -4,10 +4,12 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ContentController;
 use App\Http\Controllers\ContentFileController;
+use App\Http\Controllers\ContentPublicationController;
 use App\Http\Controllers\ContentReviewController;
 use App\Http\Controllers\ContentScheduleController;
 use App\Http\Controllers\InstagramAccountConnectionController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PublicationMetricController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -65,6 +67,12 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::resource('users', UserController::class);
 
     Route::post('contents/{content}/schedules', [ContentScheduleController::class, 'store'])->name('contents.schedules.store');
+
+    Route::get('contents/{content}/publications', [ContentPublicationController::class, 'index'])->name('contents.publications.index');
+    Route::post('contents/{content}/publications', [ContentPublicationController::class, 'store'])->name('contents.publications.store');
+    Route::post('contents/{content}/publications/publish', [ContentPublicationController::class, 'publish'])->name('contents.publications.publish');
+    Route::get('contents/{content}/publications/{publication}/metrics', [PublicationMetricController::class, 'index'])->name('contents.publications.metrics.index');
+    Route::post('contents/{content}/publications/{publication}/metrics', [PublicationMetricController::class, 'store'])->name('contents.publications.metrics.store');
 
     Route::prefix('instagram-accounts')->name('instagram-accounts.')->group(function () {
         Route::get('/', [InstagramAccountConnectionController::class, 'index'])->name('index');
