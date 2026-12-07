@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ContentController;
 use App\Http\Controllers\ContentFileController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PushSubscriptionController;
@@ -26,11 +27,15 @@ Route::middleware(['auth', 'role:admin,user'])->group(function () {
     })->name('dashboard');
 
     Route::prefix('admin')->name('admin.')->group(function () {
+        Route::resource('contents', ContentController::class);
+
         Route::get('contents/{content}/files', [ContentFileController::class, 'index'])->name('contents.files.index');
         Route::post('contents/{content}/files', [ContentFileController::class, 'store'])->name('contents.files.store');
         Route::get('contents/{content}/files/{file}/preview', [ContentFileController::class, 'preview'])->name('contents.files.preview');
         Route::get('contents/{content}/files/{file}/download', [ContentFileController::class, 'download'])->name('contents.files.download');
         Route::delete('contents/{content}/files/{file}', [ContentFileController::class, 'destroy'])->name('contents.files.destroy');
+
+        Route::post('contents/{content}/submit', [ContentController::class, 'submit'])->name('contents.submit');
 
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
         Route::patch('notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
