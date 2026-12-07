@@ -11,6 +11,7 @@ use App\Http\Controllers\InstagramAccountConnectionController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PublicationMetricController;
 use App\Http\Controllers\PushSubscriptionController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -73,6 +74,16 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('contents/{content}/publications/publish', [ContentPublicationController::class, 'publish'])->name('contents.publications.publish');
     Route::get('contents/{content}/publications/{publication}/metrics', [PublicationMetricController::class, 'index'])->name('contents.publications.metrics.index');
     Route::post('contents/{content}/publications/{publication}/metrics', [PublicationMetricController::class, 'store'])->name('contents.publications.metrics.store');
+
+    Route::prefix('reports')->name('reports.')->group(function () {
+        Route::get('/', [ReportController::class, 'index'])->name('index');
+        Route::get('/contents', [ReportController::class, 'contents'])->name('contents');
+        Route::get('/media', [ReportController::class, 'media'])->name('media');
+        Route::get('/schedules', [ReportController::class, 'schedules'])->name('schedules');
+        Route::get('/publications', [ReportController::class, 'publications'])->name('publications');
+        Route::get('/performance', [ReportController::class, 'performance'])->name('performance');
+        Route::post('/performance/refresh', [ReportController::class, 'refreshPerformance'])->name('performance.refresh');
+    });
 
     Route::prefix('instagram-accounts')->name('instagram-accounts.')->group(function () {
         Route::get('/', [InstagramAccountConnectionController::class, 'index'])->name('index');
