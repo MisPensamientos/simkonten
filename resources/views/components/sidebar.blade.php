@@ -19,7 +19,7 @@
                     Dashboard
                 </x-sidebar-link>
                 @if (auth()->user()->isAdmin())
-                    <x-sidebar-link href="{{ \Illuminate\Support\Facades\Route::has('admin.review.index') ? route('admin.review.index') : '#' }}" :active="request()->routeIs('admin.review.*')" icon="logs">
+                    <x-sidebar-link href="{{ \Illuminate\Support\Facades\Route::has('admin.review.index') ? route('admin.review.index') : '#' }}" :active="request()->routeIs('admin.review.*')" icon="review">
                         Tinjauan
                     </x-sidebar-link>
                 @endif

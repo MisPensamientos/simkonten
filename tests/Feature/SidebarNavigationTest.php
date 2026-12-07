@@ -51,3 +51,28 @@ test('user sidebar renders pill-shaped rail with user labels only and hides admi
         ->assertDontSee('Log Aktivitas')
         ->assertDontSee(route('admin.users.index'), false);
 });
+
+test('all active sidebar links render matching solid filled icons without changing shape', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $routes = [
+        'admin.dashboard' => 'home',
+        'admin.review.index' => 'clipboard-document-check',
+        'admin.contents.index' => 'document-text',
+        'admin.instagram-accounts.index' => 'instagram',
+        'admin.reports.contents' => 'chart-bar',
+        'admin.calendar' => 'calendar',
+        'admin.notifications.index' => 'bell',
+        'admin.users.index' => 'users',
+        'admin.activity-logs.index' => 'clock',
+    ];
+
+    foreach ($routes as $routeName => $expectedIcon) {
+        $this->actingAs($admin)
+            ->get(route($routeName))
+            ->assertOk()
+            ->assertSee('data-icon-name="'.$expectedIcon.'"', false)
+            ->assertSee('data-icon-variant="solid"', false)
+            ->assertSee('data-icon-variant="outline"', false);
+    }
+});
