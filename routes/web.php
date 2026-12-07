@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ContentController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\PublicationMetricController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\WorkspaceDashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('login'))->name('home');
@@ -54,11 +56,12 @@ Route::middleware(['auth', 'role:admin,user'])->group(function () {
 });
 
 Route::middleware(['auth', 'role:user'])->group(function () {
-    Route::get('/workspace/dashboard', fn () => response('Workspace Dashboard'))->name('workspace.dashboard');
+    Route::get('/workspace/dashboard', [WorkspaceDashboardController::class, 'index'])->name('workspace.dashboard');
+    Route::get('/workspace/schedules', [WorkspaceDashboardController::class, 'schedules'])->name('workspace.schedules');
 });
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/dashboard', fn () => response('Admin Dashboard'))->name('dashboard');
+    Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar');
 
     Route::get('review', [ContentReviewController::class, 'index'])->name('review.index');
