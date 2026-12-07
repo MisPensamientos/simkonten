@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ContentController;
 use App\Http\Controllers\ContentFileController;
+use App\Http\Controllers\ContentReviewController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\UserController;
@@ -51,5 +52,10 @@ Route::middleware(['auth', 'role:user'])->group(function () {
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', fn () => response('Admin Dashboard'))->name('dashboard');
+
+    Route::get('review', [ContentReviewController::class, 'index'])->name('review.index');
+    Route::post('review/{content}/approve', [ContentReviewController::class, 'approve'])->name('review.approve');
+    Route::post('review/{content}/revision', [ContentReviewController::class, 'revision'])->name('review.revision');
+
     Route::resource('users', UserController::class);
 });
