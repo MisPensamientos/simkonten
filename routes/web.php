@@ -6,6 +6,7 @@ use App\Http\Controllers\ContentController;
 use App\Http\Controllers\ContentFileController;
 use App\Http\Controllers\ContentReviewController;
 use App\Http\Controllers\ContentScheduleController;
+use App\Http\Controllers\InstagramAccountConnectionController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\UserController;
@@ -64,4 +65,15 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::resource('users', UserController::class);
 
     Route::post('contents/{content}/schedules', [ContentScheduleController::class, 'store'])->name('contents.schedules.store');
+
+    Route::prefix('instagram-accounts')->name('instagram-accounts.')->group(function () {
+        Route::get('/', [InstagramAccountConnectionController::class, 'index'])->name('index');
+        Route::get('/callback', [InstagramAccountConnectionController::class, 'callback'])->name('callback');
+        Route::post('/', [InstagramAccountConnectionController::class, 'connect'])->name('connect');
+        Route::post('/complete', [InstagramAccountConnectionController::class, 'complete'])->name('complete');
+        Route::get('/{instagramAccount}', [InstagramAccountConnectionController::class, 'show'])->name('show');
+        Route::post('/{instagramAccount}/verify', [InstagramAccountConnectionController::class, 'verify'])->name('verify');
+        Route::post('/{instagramAccount}/reconnect', [InstagramAccountConnectionController::class, 'reconnect'])->name('reconnect');
+        Route::post('/{instagramAccount}/disconnect', [InstagramAccountConnectionController::class, 'disconnect'])->name('disconnect');
+    });
 });
