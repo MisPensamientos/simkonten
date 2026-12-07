@@ -9,3 +9,7 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('simkonten:process-schedules')->hourly()->withoutOverlapping();
+
+Schedule::command('publishing:process-scheduled')
+    ->everyMinute()
+    ->withoutOverlapping();
