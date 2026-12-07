@@ -1,9 +1,298 @@
 @import 'tailwindcss';
+@import '../../vendor/ddfsn/blade-components/resources/css/blade-components.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../vendor/ddfsn/blade-components/resources/**/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Outfit', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* Warm Linen & Terracotta Editorial (WCAG AA terverifikasi) */
+    --color-canvas-50: #fdfbf8;
+    --color-canvas-100: #faf6f1;
+    --color-canvas-200: #f3eae0;
+    --color-surface: #ffffff;
+    --color-strong: #2d241e;
+    --color-strong-hover: #3f322a;
+
+    /* Garis */
+    --color-line-100: #e9dfd4;
+    --color-line-200: #ddd0c2;
+    --color-line-300: #cbbba9;
+
+    /* Teks */
+    --color-navy-900: #2d241e;
+    --color-navy-800: #46382f;
+    --color-ink-700: #2d241e;
+    --color-soft-400: #66584d;
+    --color-soft-500: #66584d;
+    --color-soft-600: #5c4d42;
+    --color-muted-400: #66584d;
+    --color-muted-500: #5c4d42;
+
+    /* Aksen Terracotta hangat */
+    --color-accent: #865339;
+    --color-primary-foreground: #fffbf7;
+    --color-primary-50: #f7ede5;
+    --color-primary-100: #efe0d2;
+    --color-primary-200: #e3c8b2;
+    --color-primary-300: #d4ad91;
+    --color-primary-400: #c69577;
+    --color-primary-500: #b98062;
+    --color-primary-600: #b07455;
+    --color-primary-700: #9e6547;
+    --color-primary-800: #865339;
+    --color-primary-900: #6b412c;
+
+    /* Sidebar kapsul Warm Linen lembut */
+    --color-sidebar: #f4ece3;
+    --color-sidebar-start: #f6efe7;
+    --color-sidebar-mid: #f2e8dc;
+    --color-sidebar-end: #eae0d3;
+    --color-sidebar-active: #e7d8c8;
+    --color-sidebar-foreground: #3b2e26;
+
+    /* Status hangat (Sage, Sand Gold, Dusty Rose) */
+    --color-success-50: #f2f6f1;
+    --color-success-100: #e2ebe0;
+    --color-success-200: #c7d9c4;
+    --color-success-300: #a6c2a1;
+    --color-success-600: #7d9b78;
+    --color-success-700: #466343;
+
+    --color-danger-50: #fdf3f2;
+    --color-danger-100: #fae2e0;
+    --color-danger-200: #f2c4bf;
+    --color-danger-300: #e49e98;
+    --color-danger-400: #d67d75;
+    --color-danger-600: #c45d54;
+    --color-danger-700: #963a32;
+    --color-danger-800: #782d26;
+
+    --color-warning-50: #fcf8ef;
+    --color-warning-100: #f6ead2;
+    --color-warning-200: #ebd4a8;
+    --color-warning-300: #ddba7d;
+    --color-warning-600: #c79b59;
+    --color-warning-700: #8f682e;
+
+    /* Alias struktural */
+    --color-structural-50: #faf6f1;
+    --color-structural-100: #f3eae0;
+    --color-structural-200: #e9dfd4;
+    --color-structural-300: #ddd0c2;
+    --color-structural-400: #66584d;
+    --color-structural-500: #66584d;
+    --color-structural-600: #5c4d42;
+    --color-structural-700: #46382f;
+    --color-structural-800: #3b2e26;
+    --color-structural-900: #2d241e;
+    --color-structural-950: #1f1914;
+
+    /* Radius */
+    --radius-control: 0.5rem;
+    --radius-field: 0.5rem;
+    --radius-surface: 0.875rem;
+    --radius-card: 0.875rem;
+    --radius-pill: 9999px;
+
+    --shadow-surface: 0 2px 10px -4px rgb(45 36 30 / 0.06);
+}
+
+@layer base {
+    :root {
+        --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2366584d' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        --background: #faf6f1;
+        --foreground: #2d241e;
+        --card: #ffffff;
+        --card-foreground: #2d241e;
+        --primary: #9e6547;
+        --primary-foreground: #fffbf7;
+        --secondary: #f3eae0;
+        --secondary-foreground: #2d241e;
+        --muted: #fdfbf8;
+        --muted-foreground: #66584d;
+        --accent: #f7ede5;
+        --border: #e9dfd4;
+        --input: #ddd0c2;
+        --radius: 0.875rem;
+        --radius-inner: 0.5rem;
+        --success: #7d9b78;
+        --success-foreground: #466343;
+        --info: #865339;
+        --info-foreground: #6b412c;
+        --warning: #c79b59;
+        --warning-foreground: #8f682e;
+        --danger: #c45d54;
+        --danger-foreground: #963a32;
+    }
+
+    html {
+        @apply scroll-smooth;
+    }
+
+    body {
+        @apply bg-canvas-100 text-navy-900 antialiased;
+        font-feature-settings: 'ss01' 1, 'cv01' 1;
+    }
+
+    a[href],
+    button:not(:disabled),
+    summary,
+    select:not(:disabled),
+    label[for],
+    [role='button']:not([aria-disabled='true']) {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    select:disabled,
+    input:disabled,
+    [aria-disabled='true'] {
+        cursor: not-allowed;
+    }
+
+    ::selection {
+        background-color: rgb(185 128 98 / 0.22);
+        color: #2d241e;
+    }
+
+    input,
+    textarea {
+        caret-color: #9e6547;
+    }
+
+    :where(input, select, textarea) {
+        @apply font-normal leading-relaxed;
+    }
+
+    :where(select option, select optgroup) {
+        background-color: var(--color-surface);
+        color: var(--color-navy-900);
+    }
+
+    :where(select):not([multiple]):not([size]) {
+        appearance: none;
+        background-image: var(--select-chevron);
+        background-repeat: no-repeat;
+        background-position: right 0.75rem center;
+        background-size: 1rem 1rem;
+        padding-right: 2.5rem;
+    }
+
+    :where(button) {
+        @apply font-medium;
+    }
+
+    :where(input, select, textarea, button):focus-visible {
+        @apply outline-none ring-2 ring-primary-800/60 ring-offset-2 ring-offset-canvas-100;
+    }
+
+    a:focus-visible,
+    summary:focus-visible {
+        @apply outline-none ring-2 ring-primary-800/60 ring-offset-2 ring-offset-canvas-100;
+    }
+
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-line-300) transparent;
+    }
+
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: var(--color-line-300);
+        border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+}
+
+@layer components {
+    .font-heading {
+        font-family: 'Lora', Georgia, 'Times New Roman', serif;
+    }
+
+    .sidebar-warm-surface {
+        background: linear-gradient(
+            165deg,
+            var(--color-sidebar-start) 0%,
+            var(--color-sidebar-mid) 52%,
+            var(--color-sidebar-end) 100%
+        );
+        box-shadow:
+            inset 0 1px 0 0 rgb(255 255 255 / 0.75),
+            0 12px 28px -14px rgb(45 36 30 / 0.14);
+    }
+
+    .sidebar-pill-active {
+        position: relative;
+        background-color: var(--color-canvas-100);
+        color: var(--color-navy-900);
+        border-top-left-radius: 9999px;
+        border-bottom-left-radius: 9999px;
+    }
+
+    .sidebar-pill-active::before,
+    .sidebar-pill-active::after {
+        content: '';
+        position: absolute;
+        right: 0;
+        width: 16px;
+        height: 16px;
+        background-color: transparent;
+        pointer-events: none;
+    }
+
+    .sidebar-pill-active::before {
+        top: -16px;
+        border-bottom-right-radius: 16px;
+        box-shadow: 6px 6px 0 6px var(--color-canvas-100);
+    }
+
+    .sidebar-pill-active::after {
+        bottom: -16px;
+        border-top-right-radius: 16px;
+        box-shadow: 6px -6px 0 6px var(--color-canvas-100);
+    }
+}
+
+@layer utilities {
+    .text-primary-700,
+    .text-primary-800,
+    .text-primary-900,
+    .hover\:text-primary-700:hover {
+        color: var(--color-accent);
+    }
+
+    .bg-primary-700.text-white,
+    .bg-primary-800.text-white,
+    .bg-primary-600.text-white {
+        color: var(--color-primary-foreground);
+    }
+}
+
+@media print {
+    #application-sidebar,
+    header,
+    [data-print-hide] {
+        display: none !important;
+    }
+
+    body {
+        background: #ffffff !important;
+    }
+
+    [data-print-only] {
+        display: block !important;
+    }
 }
