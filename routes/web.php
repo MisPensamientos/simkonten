@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ContentController;
 use App\Http\Controllers\ContentFileController;
 use App\Http\Controllers\ContentReviewController;
+use App\Http\Controllers\ContentScheduleController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\UserController;
@@ -36,6 +38,7 @@ Route::middleware(['auth', 'role:admin,user'])->group(function () {
         Route::get('contents/{content}/files/{file}/download', [ContentFileController::class, 'download'])->name('contents.files.download');
         Route::delete('contents/{content}/files/{file}', [ContentFileController::class, 'destroy'])->name('contents.files.destroy');
 
+        Route::get('contents/{content}/schedules', [ContentScheduleController::class, 'index'])->name('contents.schedules.index');
         Route::post('contents/{content}/submit', [ContentController::class, 'submit'])->name('contents.submit');
 
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
@@ -52,10 +55,13 @@ Route::middleware(['auth', 'role:user'])->group(function () {
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', fn () => response('Admin Dashboard'))->name('dashboard');
+    Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar');
 
     Route::get('review', [ContentReviewController::class, 'index'])->name('review.index');
     Route::post('review/{content}/approve', [ContentReviewController::class, 'approve'])->name('review.approve');
     Route::post('review/{content}/revision', [ContentReviewController::class, 'revision'])->name('review.revision');
 
     Route::resource('users', UserController::class);
+
+    Route::post('contents/{content}/schedules', [ContentScheduleController::class, 'store'])->name('contents.schedules.store');
 });
