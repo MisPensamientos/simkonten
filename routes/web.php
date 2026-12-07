@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CalendarController;
@@ -77,6 +78,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('contents/{content}/publications/publish', [ContentPublicationController::class, 'publish'])->name('contents.publications.publish');
     Route::get('contents/{content}/publications/{publication}/metrics', [PublicationMetricController::class, 'index'])->name('contents.publications.metrics.index');
     Route::post('contents/{content}/publications/{publication}/metrics', [PublicationMetricController::class, 'store'])->name('contents.publications.metrics.store');
+
+    Route::get('activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
 
     Route::prefix('reports')->name('reports.')->group(function () {
         Route::get('/', [ReportController::class, 'index'])->name('index');
