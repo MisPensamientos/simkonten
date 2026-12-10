@@ -8,6 +8,17 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        (() => {
+            try {
+                const stored = localStorage.getItem('simkonten-theme');
+                const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                const theme = stored === 'dark' || stored === 'light' ? stored : (prefersDark ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+                document.documentElement.classList.toggle('dark', theme === 'dark');
+            } catch (_) {}
+        })();
+    </script>
     @ddfsnStyles
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -59,6 +70,28 @@
                         class="block h-9 w-56 rounded-control border border-line-200 bg-surface pl-9 pr-3 text-[13px] text-navy-900 placeholder:text-soft-500 focus:border-line-300 focus:outline-none focus:ring-1 focus:ring-primary-800/40 xl:w-64"
                     />
                 </form>
+
+                <button
+                    type="button"
+                    role="switch"
+                    data-theme-toggle
+                    aria-checked="false"
+                    aria-label="Aktifkan mode gelap"
+                    title="Ganti mode tampilan (Terang / Gelap)"
+                    class="relative inline-flex h-7 w-[52px] shrink-0 items-center rounded-pill border border-line-200 bg-canvas-200 p-0.5 transition-colors duration-200 hover:border-line-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800/50"
+                >
+                    <span class="pointer-events-none flex w-full items-center justify-between px-1.5 text-soft-400" aria-hidden="true">
+                        <x-heroicon-o-sun class="h-3.5 w-3.5" />
+                        <x-heroicon-o-moon class="h-3.5 w-3.5" />
+                    </span>
+                    <span
+                        data-theme-thumb
+                        class="pointer-events-none absolute left-0.5 top-0.5 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-surface text-primary-700 shadow-xs transition-transform duration-200"
+                    >
+                        <x-heroicon-s-sun data-theme-icon="sun" class="h-3.5 w-3.5" aria-hidden="true" />
+                        <x-heroicon-s-moon data-theme-icon="moon" class="hidden h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                </button>
 
                 <a
                     href="{{ \Illuminate\Support\Facades\Route::has($notificationRoute) ? route($notificationRoute) : '#' }}"
@@ -125,6 +158,42 @@
     <x-ui.toast-stack />
     @ddfsnScripts
     <script>
+        (() => {
+            const toggleBtn = document.querySelector('[data-theme-toggle]');
+            const thumb = toggleBtn?.querySelector('[data-theme-thumb]');
+            const moonIcon = toggleBtn?.querySelector('[data-theme-icon="moon"]');
+            const sunIcon = toggleBtn?.querySelector('[data-theme-icon="sun"]');
+
+            const applyTheme = (theme, persist = false) => {
+                const isDark = theme === 'dark';
+                document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+                document.documentElement.classList.toggle('dark', isDark);
+                if (thumb) {
+                    thumb.classList.toggle('translate-x-6', isDark);
+                    thumb.classList.toggle('translate-x-0', !isDark);
+                }
+                if (sunIcon) sunIcon.classList.toggle('hidden', isDark);
+                if (moonIcon) moonIcon.classList.toggle('hidden', !isDark);
+                if (toggleBtn) {
+                    toggleBtn.setAttribute('aria-checked', isDark ? 'true' : 'false');
+                    toggleBtn.setAttribute('aria-label', isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap');
+                }
+                if (persist) {
+                    try {
+                        localStorage.setItem('simkonten-theme', isDark ? 'dark' : 'light');
+                    } catch (_) {}
+                }
+            };
+
+            const initialTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+            applyTheme(initialTheme, false);
+
+            toggleBtn?.addEventListener('click', () => {
+                const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+                applyTheme(next, true);
+            });
+        })();
+
         (() => {
             const bell = document.querySelector('[data-notification-bell]');
             const dot = bell?.querySelector('[data-notification-dot]');

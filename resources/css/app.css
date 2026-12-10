@@ -131,6 +131,119 @@
         --danger-foreground: #963a32;
     }
 
+    :root[data-theme='dark'],
+    html.dark {
+        color-scheme: dark;
+        --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23b8aa9d' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+        /* Warm Espresso & Terracotta Dark Palette (WCAG AA) */
+        --color-canvas-50: #171311;
+        --color-canvas-100: #1c1714;
+        --color-canvas-200: #27211c;
+        --color-surface: #241e1a;
+        --color-strong: #120e0c;
+        --color-strong-hover: #2d2520;
+
+        --color-line-100: #332b25;
+        --color-line-200: #433830;
+        --color-line-300: #57493f;
+
+        --color-navy-900: #f5efe8;
+        --color-navy-800: #e5dacd;
+        --color-ink-700: #f5efe8;
+        --color-soft-400: #a69789;
+        --color-soft-500: #b8aa9d;
+        --color-soft-600: #c7bab0;
+        --color-muted-400: #a69789;
+        --color-muted-500: #b8aa9d;
+
+        --color-accent: #d4926f;
+        --color-primary-foreground: #fffbf7;
+        --color-primary-50: #33231b;
+        --color-primary-100: #3f2b21;
+        --color-primary-200: #573a2c;
+        --color-primary-300: #754e3b;
+        --color-primary-400: #99664d;
+        --color-primary-500: #b57a5b;
+        --color-primary-600: #c48564;
+        --color-primary-700: #b97856;
+        --color-primary-800: #cc8b68;
+        --color-primary-900: #dea07e;
+
+        --color-sidebar: #211b17;
+        --color-sidebar-start: #231d19;
+        --color-sidebar-mid: #201a16;
+        --color-sidebar-end: #1c1714;
+        --color-sidebar-active: #322821;
+        --color-sidebar-foreground: #f5efe8;
+
+        --color-success-50: #1c291e;
+        --color-success-100: #243527;
+        --color-success-200: #344d38;
+        --color-success-300: #4d7053;
+        --color-success-600: #8db387;
+        --color-success-700: #a7c9a1;
+
+        --color-danger-50: #311d1c;
+        --color-danger-100: #3f2321;
+        --color-danger-200: #5c312e;
+        --color-danger-300: #7d403c;
+        --color-danger-400: #d9827a;
+        --color-danger-600: #d66d63;
+        --color-danger-700: #f09d95;
+        --color-danger-800: #f5b4ad;
+
+        --color-warning-50: #2e2517;
+        --color-warning-100: #3d311d;
+        --color-warning-200: #594628;
+        --color-warning-300: #7d6237;
+        --color-warning-600: #d9ad68;
+        --color-warning-700: #ecc686;
+
+        --color-structural-50: #1c1714;
+        --color-structural-100: #26201b;
+        --color-structural-200: #332b25;
+        --color-structural-300: #433830;
+        --color-structural-400: #a69789;
+        --color-structural-500: #b8aa9d;
+        --color-structural-600: #c7bab0;
+        --color-structural-700: #ded3c7;
+        --color-structural-800: #ece3d9;
+        --color-structural-900: #f5efe8;
+        --color-structural-950: #fffbf7;
+
+        --shadow-surface: 0 4px 16px -6px rgb(0 0 0 / 0.45);
+
+        /* ddfsn/blade-components semantic tokens */
+        --background: #1c1714;
+        --foreground: #f5efe8;
+        --card: #241e1a;
+        --card-foreground: #f5efe8;
+        --primary: #b97856;
+        --primary-foreground: #fffbf7;
+        --secondary: #2b231e;
+        --secondary-foreground: #f5efe8;
+        --muted: #171311;
+        --muted-foreground: #b8aa9d;
+        --accent: #33231b;
+        --border: #332b25;
+        --input: #433830;
+        --success: #8db387;
+        --success-foreground: #a7c9a1;
+        --info: #d4926f;
+        --info-foreground: #e6ac8d;
+        --warning: #d9ad68;
+        --warning-foreground: #ecc686;
+        --danger: #d66d63;
+        --danger-foreground: #f09d95;
+    }
+
+    :root[data-theme='dark'] ::selection,
+    html.dark ::selection {
+        background-color: rgb(212 146 111 / 0.3);
+        color: #fffbf7;
+    }
+
     html {
         @apply scroll-smooth;
     }
@@ -260,6 +373,13 @@
             0 12px 28px -14px rgb(45 36 30 / 0.14);
     }
 
+    :root[data-theme='dark'] .sidebar-warm-surface,
+    html.dark .sidebar-warm-surface {
+        box-shadow:
+            inset 0 1px 0 0 rgb(255 255 255 / 0.05),
+            0 14px 32px -14px rgb(0 0 0 / 0.6);
+    }
+
     .sidebar-pill-active {
         position: relative;
         background-color: var(--color-canvas-100);
@@ -310,6 +430,7 @@
 @page {
     size: A4 portrait;
     margin: 18mm 16mm 18mm 16mm;
+    background: #ffffff;
 
     @top-left { content: ""; }
     @top-center { content: ""; }
@@ -339,9 +460,14 @@
         border-radius: 0 !important;
     }
 
+    :root,
+    :root[data-theme='dark'],
     html,
+    html.dark,
     body {
+        color-scheme: light !important;
         background: #ffffff !important;
+        background-color: #ffffff !important;
         font-size: 10.5pt !important;
         line-height: 1.35 !important;
         margin: 0 !important;
