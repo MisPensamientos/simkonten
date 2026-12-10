@@ -27,17 +27,17 @@ class RescheduleContentRequest extends FormRequest
      */
     public function rules(): array
     {
+        $content = $this->route('content');
+        $isFirstSchedule = $content !== null && $content->scheduled_at === null;
+
         return [
             'new_scheduled_at' => [
                 'required',
                 'date',
             ],
-            'reason' => [
-                'required',
-                'string',
-                'min:5',
-                'max:1000',
-            ],
+            'reason' => $isFirstSchedule
+                ? ['nullable', 'string', 'max:1000']
+                : ['required', 'string', 'min:5', 'max:1000'],
             'instagram_account_id' => [
                 'nullable',
                 'integer',

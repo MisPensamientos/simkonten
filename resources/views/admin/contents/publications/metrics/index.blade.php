@@ -19,30 +19,6 @@
 
 @section('content')
 <div class="space-y-6 max-w-4xl">
-
-    {{-- Flash Feedback --}}
-    @if (session('success'))
-        <div class="rounded-lg border border-success-200 bg-success-50 p-4 text-sm text-success-700">
-            {{ session('success') }}
-        </div>
-    @endif
-
-    @if (session('error'))
-        <div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-            {{ session('error') }}
-        </div>
-    @endif
-
-    @if ($errors->any())
-        <div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-            <ul class="list-disc pl-5 space-y-1">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
     {{-- Header Publikasi --}}
     <div class="rounded-xl border border-structural-200 bg-surface p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>

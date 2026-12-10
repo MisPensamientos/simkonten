@@ -12,15 +12,18 @@ use App\Models\InstagramAccount;
 use App\Models\Platform;
 use App\Models\Publication;
 use App\Models\User;
+use App\Services\ContentMediaCompatibility;
 use App\Services\NotificationService;
 use App\Services\Publishing\InstagramPublishGuard;
 use App\Services\TimezoneService;
+use App\Services\VideoCropService;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ContentController extends Controller
 {
@@ -126,7 +129,7 @@ class ContentController extends Controller
         $disk = Storage::disk('local');
 
         try {
-            $content = DB::transaction(function () use ($request, $aspectRatio, $uploadedFiles, $disk, &$storedPaths, $submitImmediately) {
+            $content = DB::transaction(function () use ($request, $contentType, $aspectRatio, $uploadedFiles, $disk, &$storedPaths, $submitImmediately) {
                 $content = Content::create([
                     'content_type_id' => $request->validated('content_type_id'),
                     'aspect_ratio' => $aspectRatio,
@@ -142,19 +145,76 @@ class ContentController extends Controller
                         : null,
                 ]);
 
+                $videoCropsRaw = json_decode((string) $request->input('video_crops', '{}'), true);
+                $videoCrops = is_array($videoCropsRaw) ? $videoCropsRaw : [];
+                $videoCropService = app(VideoCropService::class);
+                $mediaCompatibility = app(ContentMediaCompatibility::class);
+                $contentTypeSlug = $contentType?->slug;
+                $durationBounds = $mediaCompatibility->videoDurationBounds($contentTypeSlug);
+
                 foreach ($uploadedFiles as $index => $uploadedFile) {
                     $extension = $uploadedFile->getClientOriginalExtension();
                     $hashName = Str::random(40).($extension ? '.'.$extension : '');
                     $storedPath = $disk->putFileAs('content_files/'.$content->id, $uploadedFile, $hashName);
                     $storedPaths[] = $storedPath;
 
+                    $mimeType = $uploadedFile->getMimeType() ?: 'application/octet-stream';
+                    $isVideo = str_starts_with(strtolower($mimeType), 'video/')
+                        || in_array(strtolower($extension), ['mp4', 'mov', 'avi'], true);
+                    $coverPath = null;
+
+                    if ($isVideo) {
+                        $cropOpts = is_array($videoCrops[$index] ?? null) ? $videoCrops[$index] : [];
+                        $processedPath = $videoCropService->processStoredVideo(
+                            $storedPath,
+                            $aspectRatio,
+                            $cropOpts,
+                            $durationBounds['max'],
+                        );
+                        if ($processedPath !== $storedPath) {
+                            $storedPath = $processedPath;
+                            $storedPaths[] = $storedPath;
+                            $mimeType = 'video/mp4';
+                        }
+
+                        $probedDuration = $videoCropService->probeDuration($storedPath);
+                        if ($probedDuration !== null) {
+                            $durationError = $mediaCompatibility->validateVideoDuration($contentTypeSlug, $probedDuration);
+                            if ($durationError !== null) {
+                                throw ValidationException::withMessages([
+                                    'media' => $durationError,
+                                ]);
+                            }
+                        }
+
+                        $customCover = $request->file("video_covers.{$index}");
+                        if ($customCover instanceof UploadedFile && $customCover->isValid()) {
+                            $coverExt = $customCover->getClientOriginalExtension() ?: 'jpg';
+                            $coverPath = $disk->putFileAs(
+                                'content_files/'.$content->id,
+                                $customCover,
+                                'cover-'.Str::random(32).'.'.$coverExt,
+                            );
+                            $storedPaths[] = $coverPath;
+                        } else {
+                            $coverTime = isset($cropOpts['coverTime']) && is_numeric($cropOpts['coverTime'])
+                                ? max(0.0, (float) $cropOpts['coverTime'])
+                                : 0.0;
+                            $coverPath = $videoCropService->extractCoverFrame($storedPath, $coverTime);
+                            if ($coverPath !== null) {
+                                $storedPaths[] = $coverPath;
+                            }
+                        }
+                    }
+
                     ContentFile::create([
                         'content_id' => $content->id,
                         'uploaded_by' => $request->user()->id,
                         'file_name' => $uploadedFile->getClientOriginalName(),
                         'file_path' => $storedPath,
-                        'file_type' => $uploadedFile->getMimeType() ?: 'application/octet-stream',
-                        'file_size' => $uploadedFile->getSize(),
+                        'cover_path' => $coverPath,
+                        'file_type' => $mimeType,
+                        'file_size' => $disk->exists($storedPath) ? $disk->size($storedPath) : $uploadedFile->getSize(),
                         'version' => $index + 1,
                         'uploaded_at' => now(),
                     ]);
@@ -373,37 +433,87 @@ class ContentController extends Controller
     }
 
     /**
-     * Menghapus konten jika masih berstatus DRAFT dan belum memiliki relasi histori.
+     * Menghapus satu konten beserta berkas lokal terkait.
      */
     public function destroy(Request $request, Content $content)
     {
         Gate::authorize('delete', $content);
 
-        $hasHistory = $content->files()->exists()
-            || $content->schedules()->exists()
-            || $content->publications()->exists()
-            || ! in_array($content->status, [Content::STATUS_DRAFT, Content::STATUS_REVISION], true);
-
-        if ($hasHistory) {
-            return back()->with('error', "Konten '{$content->title}' tidak dapat dihapus permanen karena sudah memiliki riwayat aktivitas, file materi, atau status telah melampaui draf/revisi.");
-        }
-
         $title = $content->title;
 
-        DB::transaction(function () use ($request, $content, $title) {
-            $content->delete();
+        DB::transaction(function () use ($request, $content, $title): void {
+            $this->deleteContentWithMedia($content);
 
             ActivityLog::create([
                 'user_id' => $request->user()->id,
                 'activity' => 'DELETE_CONTENT',
-                'description' => "Menghapus konten draft: {$title}",
+                'description' => "Menghapus konten: {$title}",
                 'created_at' => now(),
             ]);
         });
 
         return redirect()
             ->route('admin.contents.index')
-            ->with('success', "Konten draft '{$title}' berhasil dihapus.");
+            ->with('success', "Konten '{$title}' berhasil dihapus.");
+    }
+
+    /**
+     * Menghapus beberapa konten sekaligus (bulk delete) sesuai izin pengguna.
+     */
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'content_ids' => ['required', 'array', 'min:1'],
+            'content_ids.*' => ['integer', 'exists:contents,id'],
+        ], [
+            'content_ids.required' => 'Pilih minimal satu konten untuk dihapus.',
+            'content_ids.min' => 'Pilih minimal satu konten untuk dihapus.',
+        ]);
+
+        $contents = Content::query()
+            ->with('files')
+            ->whereIn('id', $validated['content_ids'])
+            ->get();
+
+        foreach ($contents as $content) {
+            Gate::authorize('delete', $content);
+        }
+
+        $deletedCount = $contents->count();
+        $titles = $contents->pluck('title')->take(3)->implode(', ');
+
+        DB::transaction(function () use ($request, $contents, $deletedCount, $titles): void {
+            foreach ($contents as $content) {
+                $this->deleteContentWithMedia($content);
+            }
+
+            ActivityLog::create([
+                'user_id' => $request->user()->id,
+                'activity' => 'DELETE_CONTENT',
+                'description' => "Menghapus {$deletedCount} konten sekaligus: {$titles}",
+                'created_at' => now(),
+            ]);
+        });
+
+        return redirect()
+            ->route('admin.contents.index')
+            ->with('success', "{$deletedCount} konten berhasil dihapus.");
+    }
+
+    private function deleteContentWithMedia(Content $content): void
+    {
+        $content->loadMissing('files');
+
+        foreach ($content->files as $file) {
+            if ($file->file_path && ! filter_var($file->file_path, FILTER_VALIDATE_URL)) {
+                Storage::disk('public')->delete($file->file_path);
+            }
+            if ($file->cover_path && ! filter_var($file->cover_path, FILTER_VALIDATE_URL)) {
+                Storage::disk('public')->delete($file->cover_path);
+            }
+        }
+
+        $content->delete();
     }
 
     /**

@@ -19,6 +19,7 @@ class ContentFile extends Model
         'uploaded_by',
         'file_name',
         'file_path',
+        'cover_path',
         'file_type',
         'file_size',
         'version',
@@ -92,6 +93,21 @@ class ContentFile extends Model
         }
 
         return route('admin.contents.files.preview', [
+            'content' => $this->content_id,
+            'file' => $this->id,
+        ]);
+    }
+
+    /**
+     * URL preview cover khusus untuk file video bila tersedia.
+     */
+    public function coverUrl(): ?string
+    {
+        if (empty($this->cover_path)) {
+            return null;
+        }
+
+        return route('admin.contents.files.cover', [
             'content' => $this->content_id,
             'file' => $this->id,
         ]);

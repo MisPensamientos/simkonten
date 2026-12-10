@@ -34,6 +34,10 @@ Route::get('/media/signed/{contentFile}', [ContentFileController::class, 'serveS
     ->name('media.temporary-signed')
     ->middleware('signed');
 
+Route::get('/media/signed-cover/{contentFile}', [ContentFileController::class, 'serveSignedCover'])
+    ->name('media.temporary-signed-cover')
+    ->middleware('signed');
+
 Route::middleware(['auth', 'role:admin,user'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
@@ -44,18 +48,22 @@ Route::middleware(['auth', 'role:admin,user'])->group(function () {
     })->name('dashboard');
 
     Route::prefix('admin')->name('admin.')->group(function () {
+        Route::delete('contents/bulk-destroy', [ContentController::class, 'bulkDestroy'])->name('contents.bulk-destroy');
         Route::resource('contents', ContentController::class);
 
         Route::get('contents/{content}/files', [ContentFileController::class, 'index'])->name('contents.files.index');
         Route::post('contents/{content}/files', [ContentFileController::class, 'store'])->name('contents.files.store');
         Route::get('contents/{content}/files/{file}/preview', [ContentFileController::class, 'preview'])->name('contents.files.preview');
+        Route::get('contents/{content}/files/{file}/cover', [ContentFileController::class, 'cover'])->name('contents.files.cover');
         Route::get('contents/{content}/files/{file}/download', [ContentFileController::class, 'download'])->name('contents.files.download');
         Route::delete('contents/{content}/files/{file}', [ContentFileController::class, 'destroy'])->name('contents.files.destroy');
 
         Route::get('contents/{content}/schedules', [ContentScheduleController::class, 'index'])->name('contents.schedules.index');
+        Route::get('contents/{content}/publications/status', [ContentPublicationController::class, 'status'])->name('contents.publications.status');
         Route::post('contents/{content}/submit', [ContentController::class, 'submit'])->name('contents.submit');
 
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::get('notifications/unread-summary', [NotificationController::class, 'unreadSummary'])->name('notifications.unread-summary');
         Route::patch('notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
 
         Route::post('push-subscriptions', [PushSubscriptionController::class, 'store'])->name('push-subscriptions.store');
@@ -93,7 +101,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::prefix('reports')->name('reports.')->group(function () {
         Route::get('/', [ReportController::class, 'index'])->name('index');
         Route::get('/contents', [ReportController::class, 'contents'])->name('contents');
-        Route::get('/media', [ReportController::class, 'media'])->name('media');
+        Route::get('/activity-logs', [ReportController::class, 'activityLogs'])->name('activity-logs');
         Route::get('/schedules', [ReportController::class, 'schedules'])->name('schedules');
         Route::get('/publications', [ReportController::class, 'publications'])->name('publications');
         Route::get('/performance', [ReportController::class, 'performance'])->name('performance');

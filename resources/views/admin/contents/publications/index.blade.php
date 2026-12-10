@@ -17,30 +17,6 @@
 
 @section('content')
 <div class="space-y-6 max-w-4xl">
-
-    {{-- Flash Feedback --}}
-    @if (session('success'))
-        <div class="rounded-lg border border-success-200 bg-success-50 p-4 text-sm text-success-700">
-            {{ session('success') }}
-        </div>
-    @endif
-
-    @if (session('error'))
-        <div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-            {{ session('error') }}
-        </div>
-    @endif
-
-    @if ($errors->any())
-        <div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-            <ul class="list-disc pl-5 space-y-1">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
     {{-- Header Konten --}}
     <div class="rounded-xl border border-structural-200 bg-surface p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -49,6 +25,7 @@
                 Jenis: <span class="font-medium text-structural-700">{{ $content->contentType ? $content->contentType->name : '-' }}</span>
                 • Status: <span class="font-semibold text-structural-700">{{ $content->status }}</span>
                 • Terpublikasi di: <span class="font-semibold text-primary-700">{{ $publications->count() }} Platform</span>
+                • Jadwal: <span class="font-semibold text-navy-900">{{ $content->scheduled_at ? \App\Services\TimezoneService::formatHumanWita($content->scheduled_at) : 'Belum dijadwalkan' }}</span>
             </p>
         </div>
         <a
@@ -79,17 +56,29 @@
                             Kirim materi konten dan berkas media terbaru secara langsung ke akun Instagram yang terhubung melalui integrasi Composio.
                         </p>
                     </div>
-                    <form method="POST" action="{{ route('admin.contents.publications.publish', $content) }}">
-                        @csrf
-                        <input type="hidden" name="platform_id" value="{{ $instagramPlatform->id }}">
-                        <button
-                            type="submit"
-                            class="inline-flex items-center gap-2 rounded-lg bg-primary-700 px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-primary-800 transition shrink-0"
-                        >
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" /></svg>
-                            Publikasikan Sekarang ke Instagram
-                        </button>
-                    </form>
+                    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                        @can('reschedule', $content)
+                            <button
+                                type="button"
+                                onclick="document.getElementById('pub-schedule-modal').showModal()"
+                                class="inline-flex items-center gap-1.5 rounded-lg border border-line-200 bg-surface px-4 py-2.5 text-xs font-semibold text-navy-900 shadow-xs hover:bg-canvas-100 transition"
+                            >
+                                <x-heroicon-o-calendar-days class="size-4" aria-hidden="true" />
+                                {{ $content->scheduled_at ? 'Ubah Jadwal' : 'Jadwalkan' }}
+                            </button>
+                        @endcan
+                        <form method="POST" action="{{ route('admin.contents.publications.publish', $content) }}">
+                            @csrf
+                            <input type="hidden" name="platform_id" value="{{ $instagramPlatform->id }}">
+                            <button
+                                type="submit"
+                                class="inline-flex items-center gap-2 rounded-lg bg-primary-700 px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-primary-800 transition shrink-0"
+                            >
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" /></svg>
+                                Publikasikan Sekarang ke Instagram
+                            </button>
+                        </form>
+                    </div>
                 </div>
             </div>
         @else
@@ -234,6 +223,53 @@
             </div>
         @endforelse
     </div>
+
+    @can('reschedule', $content)
+        <dialog id="pub-schedule-modal" class="m-auto w-full max-w-lg rounded-surface border border-line-200 p-0 shadow-xl backdrop:bg-strong/60">
+            <div class="space-y-4 bg-surface p-6">
+                <div class="flex items-center justify-between border-b border-line-100 pb-3">
+                    <h3 class="text-base font-bold text-navy-900">Atur Jadwal Penayangan</h3>
+                    <button type="button" onclick="document.getElementById('pub-schedule-modal').close()" class="text-lg font-bold text-soft-400 hover:text-navy-900">✕</button>
+                </div>
+
+                <form method="POST" action="{{ route('admin.contents.schedules.store', $content) }}" class="space-y-4">
+                    @csrf
+                    <div>
+                        <label for="pub_new_scheduled_at" class="block text-xs font-semibold text-navy-800">
+                            Tanggal &amp; jam tayang (WITA) <span class="text-danger-700">*</span>
+                        </label>
+                        <input
+                            type="datetime-local"
+                            id="pub_new_scheduled_at"
+                            name="new_scheduled_at"
+                            value="{{ old('new_scheduled_at', \App\Services\TimezoneService::formatForDateTimeLocal($content->scheduled_at)) }}"
+                            required
+                            class="mt-1.5 block h-10 w-full rounded-control border border-line-200 bg-canvas-50 px-3 text-sm text-navy-900 focus:border-primary-700 focus:bg-surface"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="pub_schedule_reason" class="block text-xs font-semibold text-navy-800">
+                            Catatan jadwal @if ($content->scheduled_at) <span class="text-danger-700">*</span> @else <span class="font-normal text-soft-500">(opsional)</span> @endif
+                        </label>
+                        <textarea
+                            id="pub_schedule_reason"
+                            name="reason"
+                            rows="2"
+                            @if ($content->scheduled_at) required @endif
+                            placeholder="Contoh: Tayang jam makan siang WITA"
+                            class="mt-1.5 block w-full rounded-control border border-line-200 bg-canvas-50 px-3 py-2 text-sm text-navy-900 focus:border-primary-700 focus:bg-surface"
+                        ></textarea>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2.5 border-t border-line-100 pt-3">
+                        <button type="button" onclick="document.getElementById('pub-schedule-modal').close()" class="rounded-control border border-line-200 px-4 py-2 text-xs font-medium text-navy-900 hover:bg-canvas-100">Batal</button>
+                        <button type="submit" class="rounded-control bg-primary-700 px-5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-800">Simpan jadwal</button>
+                    </div>
+                </form>
+            </div>
+        </dialog>
+    @endcan
 
 </div>
 @endsection

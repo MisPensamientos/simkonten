@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\ContentType;
 use App\Models\InstagramAccount;
 use App\Models\Platform;
+use App\Models\User;
 use App\Services\Publishing\PublicationInsightRefresher;
 use App\Services\ReportService;
 use Illuminate\Http\RedirectResponse;
@@ -31,13 +33,18 @@ class ReportController extends Controller
         return view('admin.reports.contents', compact('items', 'contentTypes', 'filters'));
     }
 
-    public function media(Request $request): View
+    public function activityLogs(Request $request): View
     {
-        $filters = $request->only(['search', 'content_type_id']);
-        $items = $this->reports->mediaReport($filters);
-        $contentTypes = ContentType::canonical()->orderBy('name')->get();
+        $filters = $request->only(['search', 'activity', 'user_id', 'date_from', 'date_to']);
+        $items = $this->reports->activityLogReport($filters);
+        $activities = ActivityLog::query()
+            ->select('activity')
+            ->distinct()
+            ->orderBy('activity')
+            ->pluck('activity');
+        $users = User::query()->orderBy('name')->get(['id', 'name', 'email']);
 
-        return view('admin.reports.media', compact('items', 'contentTypes', 'filters'));
+        return view('admin.reports.activity-logs', compact('items', 'activities', 'users', 'filters'));
     }
 
     public function schedules(Request $request): View

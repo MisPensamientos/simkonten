@@ -60,11 +60,19 @@
                     />
                 </form>
 
-                <a href="{{ \Illuminate\Support\Facades\Route::has($notificationRoute) ? route($notificationRoute) : '#' }}" class="relative inline-flex h-10 w-10 items-center justify-center rounded-control text-soft-500 transition hover:bg-canvas-200 hover:text-navy-900" aria-label="Notifikasi{{ $unreadNotificationCount ? ': '.$unreadNotificationCount.' belum dibaca' : '' }}">
+                <a
+                    href="{{ \Illuminate\Support\Facades\Route::has($notificationRoute) ? route($notificationRoute) : '#' }}"
+                    data-notification-bell
+                    data-unread-url="{{ \Illuminate\Support\Facades\Route::has('admin.notifications.unread-summary') ? route('admin.notifications.unread-summary') : '' }}"
+                    class="relative inline-flex h-10 w-10 items-center justify-center rounded-control text-soft-500 transition hover:bg-canvas-200 hover:text-navy-900"
+                    aria-label="Notifikasi{{ $unreadNotificationCount ? ': '.$unreadNotificationCount.' belum dibaca' : '' }}"
+                >
                     <x-heroicon-o-bell class="h-[18px] w-[18px]" aria-hidden="true" />
-                    @if ($unreadNotificationCount > 0)
-                        <span class="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-accent ring-2 ring-canvas-100" aria-hidden="true"></span>
-                    @endif
+                    <span
+                        data-notification-dot
+                        @class(['absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-accent ring-2 ring-canvas-100', 'hidden' => $unreadNotificationCount <= 0])
+                        aria-hidden="true"
+                    ></span>
                 </a>
 
                 <details class="relative" data-profile-menu>
@@ -114,6 +122,34 @@
             </main>
         </div>
     </div>
+    <x-ui.toast-stack />
     @ddfsnScripts
+    <script>
+        (() => {
+            const bell = document.querySelector('[data-notification-bell]');
+            const dot = bell?.querySelector('[data-notification-dot]');
+            const url = bell?.dataset.unreadUrl;
+            if (!bell || !dot || !url) return;
+
+            const pollUnread = async () => {
+                if (document.hidden) return;
+                try {
+                    const res = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    const count = Number(data?.unread_count || 0);
+                    dot.classList.toggle('hidden', count <= 0);
+                    bell.setAttribute('aria-label', count > 0 ? `Notifikasi: ${count} belum dibaca` : 'Notifikasi');
+                } catch (_) {
+                    // Abaikan gangguan jaringan sementara
+                }
+            };
+
+            window.setInterval(pollUnread, 15000);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) pollUnread();
+            });
+        })();
+    </script>
 </body>
 </html>

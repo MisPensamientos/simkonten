@@ -97,10 +97,11 @@
                             @elseif ($file->isVideo())
                                 <video
                                     src="{{ $file->previewUrl() }}"
+                                    @if ($file->coverUrl()) poster="{{ $file->coverUrl() }}" @endif
                                     controls
                                     playsinline
                                     preload="metadata"
-                                    class="h-full w-full bg-strong object-contain"
+                                    class="h-full w-full bg-strong object-cover"
                                 ></video>
                             @else
                                 <div class="flex h-full w-full flex-col items-center justify-center gap-2 bg-canvas-100 px-6 text-center text-soft-500">
@@ -208,7 +209,10 @@
                             <img src="{{ $file->previewUrl() }}" alt="" loading="lazy" class="h-full w-full object-cover" />
                         @elseif ($file->isVideo())
                             <div class="relative flex h-full w-full items-center justify-center bg-strong text-primary-foreground">
-                                <x-heroicon-s-play class="size-4" aria-hidden="true" />
+                                @if ($file->coverUrl())
+                                    <img src="{{ $file->coverUrl() }}" alt="" loading="lazy" class="h-full w-full object-cover opacity-85" />
+                                @endif
+                                <x-heroicon-s-play class="absolute size-4 drop-shadow" aria-hidden="true" />
                                 <span class="absolute bottom-0.5 right-0.5 rounded-[3px] bg-strong/80 px-1 text-[9px] font-semibold">VID</span>
                             </div>
                         @else

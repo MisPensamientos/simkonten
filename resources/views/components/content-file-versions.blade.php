@@ -10,9 +10,6 @@
 @endphp
 
 <div class="mx-auto max-w-5xl space-y-6">
-    @if (session('success')) <x-ui.alert tone="success">{{ session('success') }}</x-ui.alert> @endif
-    @if (session('error')) <x-ui.alert tone="danger">{{ session('error') }}</x-ui.alert> @endif
-
     <section class="border-b border-structural-200 pb-6"><div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p class="text-sm text-structural-500">{{ $content->contentType?->name ?? 'Konten' }}</p><h2 class="mt-1 text-2xl font-medium tracking-tight text-structural-950">Materi dan versi file</h2><p class="mt-2 text-sm text-structural-600">{{ $content->title }} · {{ $files->count() }} versi tersimpan</p></div><a href="{{ route($routePrefix . '.contents.show', $content) }}"><x-ui.button variant="ghost">Kembali ke detail</x-ui.button></a></div></section>
 
     @if ($latestFile)
@@ -28,7 +25,9 @@
             @endif
             <p class="mt-2 text-xs text-structural-500">{{ $mediaHint ?? 'JPG, PNG, WEBP, GIF, PDF, DOCX, XLSX, PPTX, TXT, ZIP, MP4, MOV, atau MP3.' }} Maksimum 25 MB.</p></div><x-ui.button type="submit">{{ $files->isEmpty() ? 'Unggah file' : 'Unggah versi revisi' }}</x-ui.button></form></x-ui.card>
     @else
-        <x-ui.alert tone="warning">Anda dapat melihat dan mengunduh versi yang tersedia. Pengunggahan versi baru mengikuti peran dan status konten yang diizinkan.</x-ui.alert>
+        <x-ui.card class="border-line-200 bg-canvas-100/60">
+            <p class="text-[13px] text-soft-500">Anda dapat melihat dan mengunduh versi yang tersedia. Pengunggahan versi baru mengikuti peran dan status konten yang diizinkan.</p>
+        </x-ui.card>
     @endif
 
     <details class="group rounded-[var(--radius-surface)] border border-structural-200 bg-surface p-5" open>

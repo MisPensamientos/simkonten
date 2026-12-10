@@ -47,11 +47,7 @@ class InstagramPublisher
             );
         }
 
-        // 3. Resolve ContentFile dan temporary signed HTTPS URL
-        $file = $this->mediaUrlResolver->resolveFile($content);
-        $mediaUrl = $this->mediaUrlResolver->resolveUrl($file);
-
-        // 4. Resolve format media, kredensial akun Composio, dan payload parameter
+        // 3. Resolve format media, kredensial akun Composio, dan caption
         $contentTypeSlug = strtolower((string) ($content->contentType?->slug ?? ''));
         $caption = $this->formatCaption($content);
 
@@ -72,21 +68,34 @@ class InstagramPublisher
             }
         }
 
-        // 5. Langkah 1: Buat Media Container (atau gunakan yang sudah ada jika retry)
+        // 4. Langkah 1: Buat Media Container (atau gunakan yang sudah ada jika retry)
         $containerId = $publication->external_container_id;
 
-        if (empty($containerId)) {
-            $mediaParams = $this->buildMediaParams($contentTypeSlug, $file, $mediaUrl, $caption);
+        if ($contentTypeSlug !== 'carousel') {
+            $file = $this->mediaUrlResolver->resolveFile($content);
+            $mediaUrl = $this->mediaUrlResolver->resolveUrl($file);
+        }
 
-            $createResponse = $connectedAccountId !== null
-                ? $this->composioClient->postIgUserMedia(
+        if (empty($containerId)) {
+            if ($contentTypeSlug === 'carousel') {
+                $containerId = $this->createCarouselContainer(
+                    content: $content,
+                    caption: $caption,
+                    targetIgUserId: $targetIgUserId,
+                    connectedAccountId: $connectedAccountId,
+                    composioUserId: $composioUserId,
+                );
+            } else {
+                $mediaParams = $this->buildMediaParams($contentTypeSlug, $file, $mediaUrl, $caption);
+
+                $createResponse = $this->postMediaContainer(
                     $targetIgUserId,
                     $mediaParams,
                     $connectedAccountId,
                     $composioUserId,
-                )
-                : $this->composioClient->postIgUserMedia($targetIgUserId, $mediaParams);
-            $containerId = (string) ($createResponse['data']['id'] ?? '');
+                );
+                $containerId = (string) ($createResponse['data']['id'] ?? '');
+            }
 
             if (empty($containerId)) {
                 throw new ComposioExecutionException(
@@ -102,18 +111,19 @@ class InstagramPublisher
         }
 
         // 6. Langkah 2: Publikasikan Media Container
+        $publishWaitSeconds = $contentTypeSlug === 'reels' ? 180 : 90;
         $publishResponse = $connectedAccountId !== null
             ? $this->composioClient->postIgUserMediaPublish(
                 $targetIgUserId,
                 $containerId,
-                maxWaitSeconds: 90,
+                maxWaitSeconds: $publishWaitSeconds,
                 connectedAccountId: $connectedAccountId,
                 userId: $composioUserId,
             )
             : $this->composioClient->postIgUserMediaPublish(
                 $targetIgUserId,
                 $containerId,
-                maxWaitSeconds: 90,
+                maxWaitSeconds: $publishWaitSeconds,
             );
 
         $postId = (string) ($publishResponse['data']['id'] ?? '');
@@ -138,6 +148,89 @@ class InstagramPublisher
     }
 
     /**
+     * Membuat child container per slide lalu menggabungkannya ke parent container CAROUSEL.
+     */
+    private function createCarouselContainer(
+        Content $content,
+        string $caption,
+        string $targetIgUserId,
+        ?string $connectedAccountId,
+        ?string $composioUserId,
+    ): string {
+        $files = $this->mediaUrlResolver->resolveFiles($content);
+        $childContainerIds = [];
+
+        foreach ($files as $slideFile) {
+            $slideUrl = $this->mediaUrlResolver->resolveUrl($slideFile);
+            $kind = $this->compatibility->classifyStored(
+                $slideFile->file_type ?? '',
+                $slideFile->file_name ?? ''
+            );
+
+            $childParams = $kind === 'video'
+                ? [
+                    'video_url' => $slideUrl,
+                    'media_type' => 'VIDEO',
+                    'is_carousel_item' => true,
+                ]
+                : [
+                    'image_url' => $slideUrl,
+                    'is_carousel_item' => true,
+                ];
+
+            $childResponse = $this->postMediaContainer(
+                $targetIgUserId,
+                $childParams,
+                $connectedAccountId,
+                $composioUserId,
+            );
+
+            $childId = (string) ($childResponse['data']['id'] ?? '');
+            if ($childId === '') {
+                throw new ComposioExecutionException(
+                    "Composio gagal membuat child container Carousel untuk berkas '{$slideFile->file_name}'.",
+                    toolSlug: 'INSTAGRAM_POST_IG_USER_MEDIA'
+                );
+            }
+
+            $childContainerIds[] = $childId;
+        }
+
+        $parentResponse = $this->postMediaContainer(
+            $targetIgUserId,
+            [
+                'media_type' => 'CAROUSEL',
+                'children' => implode(',', $childContainerIds),
+                'caption' => $caption,
+            ],
+            $connectedAccountId,
+            $composioUserId,
+        );
+
+        return (string) ($parentResponse['data']['id'] ?? '');
+    }
+
+    /**
+     * @param  array<string, mixed>  $mediaParams
+     * @return array<string, mixed>
+     */
+    private function postMediaContainer(
+        string $targetIgUserId,
+        array $mediaParams,
+        ?string $connectedAccountId,
+        ?string $composioUserId,
+    ): array {
+        return $connectedAccountId !== null
+            ? $this->composioClient->postIgUserMedia(
+                $targetIgUserId,
+                $mediaParams,
+                $connectedAccountId,
+                $composioUserId,
+            )
+            : $this->composioClient->postIgUserMedia($targetIgUserId, $mediaParams);
+    }
+
+    /**
      * Membentuk parameter media sesuai slug content type dan klasifikasi file.
      *
      * @param  ContentFile  $file
@@ -154,11 +247,12 @@ class InstagramPublisher
                 'image_url' => $mediaUrl,
                 'caption' => $caption,
             ],
-            'reels' => [
+            'reels' => array_filter([
                 'video_url' => $mediaUrl,
                 'caption' => $caption,
                 'media_type' => 'REELS',
-            ],
+                'cover_url' => ! empty($file->cover_path) ? $this->mediaUrlResolver->resolveCoverUrl($file) : null,
+            ], fn ($v) => $v !== null),
             'story' => $this->buildStoryParams($file, $mediaUrl),
             default => throw new \InvalidArgumentException("Jenis konten '{$contentTypeSlug}' tidak didukung untuk Instagram."),
         };

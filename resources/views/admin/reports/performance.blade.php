@@ -9,6 +9,8 @@
         'active' => 'performance',
         'title' => 'Laporan Performa Konten',
         'description' => 'Data performa publikasi (views, likes, komentar, shares) dari API Composio maupun input manual beserta histori pencatatan.',
+        'totalCount' => $publications->count(),
+        'periodLabel' => 'Semua data publikasi',
     ])
         <form method="POST" action="{{ route('admin.reports.performance.refresh') }}" class="inline">
             @csrf
@@ -45,7 +47,7 @@
     </form>
 
     {{-- Ringkasan KPI Performa --}}
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="print-kpi-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <x-ui.card padding="p-0"><x-ui.stat label="Total Views" :value="number_format($totals['views'], 0, ',', '.')" meta="Snapshot terakhir per publikasi" /></x-ui.card>
         <x-ui.card padding="p-0"><x-ui.stat label="Total Likes" :value="number_format($totals['likes'], 0, ',', '.')" meta="Interaksi suka" /></x-ui.card>
         <x-ui.card padding="p-0"><x-ui.stat label="Total Komentar" :value="number_format($totals['comments'], 0, ',', '.')" meta="Diskusi audiens" /></x-ui.card>
@@ -58,6 +60,7 @@
             <x-ui.table class="border-0 shadow-none">
                 <x-slot:head>
                     <tr>
+                        <th scope="col" class="w-10 text-center">No.</th>
                         <th scope="col">Konten</th>
                         <th scope="col">Platform &amp; Akun</th>
                         <th scope="col" class="text-right">Views</th>
@@ -71,6 +74,7 @@
                 @foreach ($publications as $publication)
                     @php $latest = $publication->latestMetric; @endphp
                     <tr>
+                        <td class="text-center tabular-nums text-[12px] text-soft-500">{{ $loop->iteration }}</td>
                         <td>
                             @if ($publication->content)
                                 <a href="{{ route('admin.contents.show', $publication->content) }}" class="font-semibold text-navy-900 hover:text-primary-700">
@@ -109,6 +113,7 @@
             <x-ui.table class="border-0 shadow-none">
                 <x-slot:head>
                     <tr>
+                        <th scope="col" class="w-10 text-center">No.</th>
                         <th scope="col">Waktu Catat (WITA)</th>
                         <th scope="col">Konten</th>
                         <th scope="col">Platform</th>
@@ -121,6 +126,7 @@
 
                 @foreach ($history as $metric)
                     <tr>
+                        <td class="text-center tabular-nums text-[12px] text-soft-500">{{ $loop->iteration }}</td>
                         <td class="whitespace-nowrap text-[12px] font-medium tabular-nums text-navy-900">
                             {{ \App\Services\TimezoneService::formatHumanWita($metric->recorded_at) ?? '-' }}
                         </td>
@@ -141,5 +147,7 @@
             </div>
         @endif
     </x-ui.panel>
+
+    @include('admin.reports.partials.print-footer')
 </div>
 @endsection

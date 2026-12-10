@@ -9,6 +9,8 @@
         'active' => 'publications',
         'title' => 'Laporan Riwayat Publikasi',
         'description' => 'Riwayat publikasi konten berdasarkan platform atau akun media sosial tujuan, status, waktu rilis, tautan, dan hasil proses.',
+        'totalCount' => $items->count(),
+        'periodLabel' => ! empty($filters['status']) ? 'Status: ' . $filters['status'] : 'Semua data',
     ])
 
     <form data-print-hide method="GET" action="{{ route('admin.reports.publications') }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -45,6 +47,7 @@
         <x-ui.table>
             <x-slot:head>
                 <tr>
+                    <th scope="col" class="w-10 text-center">No.</th>
                     <th scope="col">Konten</th>
                     <th scope="col">Platform &amp; Akun</th>
                     <th scope="col">Status</th>
@@ -70,6 +73,7 @@
                     };
                 @endphp
                 <tr>
+                    <td class="text-center tabular-nums text-[12px] text-soft-500">{{ $loop->iteration }}</td>
                     <td>
                         @if ($publication->content)
                             <a href="{{ route('admin.contents.show', $publication->content) }}" class="font-semibold text-navy-900 hover:text-primary-700">
@@ -113,5 +117,7 @@
     @else
         <x-ui.empty-state title="Belum ada riwayat publikasi" description="Catat atau jalankan publikasi konten agar riwayat muncul di sini." />
     @endif
+
+    @include('admin.reports.partials.print-footer')
 </div>
 @endsection

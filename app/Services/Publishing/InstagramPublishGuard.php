@@ -4,13 +4,16 @@ namespace App\Services\Publishing;
 
 use App\Exceptions\Publishing\InvalidPublicationStateException;
 use App\Models\Content;
+use App\Models\ContentFile;
 use App\Models\Platform;
 use App\Services\ContentMediaCompatibility;
+use App\Services\VideoCropService;
 
 class InstagramPublishGuard
 {
     public const SUPPORTED_CONTENT_TYPES = [
         'single_image',
+        'carousel',
         'reels',
         'story',
     ];
@@ -53,12 +56,6 @@ class InstagramPublishGuard
         // 3. Validasi jenis konten (Content Type)
         $contentTypeSlug = strtolower((string) ($content->contentType?->slug ?? ''));
 
-        if ($contentTypeSlug === 'carousel') {
-            throw new InvalidPublicationStateException(
-                'Publikasi format Carousel tidak didukung pada scope TASK-28.'
-            );
-        }
-
         if (! in_array($contentTypeSlug, self::SUPPORTED_CONTENT_TYPES, true)) {
             throw new InvalidPublicationStateException(
                 "Jenis konten '{$contentTypeSlug}' tidak didukung untuk publikasi Instagram."
@@ -66,6 +63,39 @@ class InstagramPublishGuard
         }
 
         // 4. Validasi keberadaan dan kompatibilitas file media
+        if ($contentTypeSlug === 'carousel') {
+            $files = $content->files()->orderBy('version')->get();
+            if ($files->count() < 2) {
+                throw new InvalidPublicationStateException(
+                    "Konten Carousel '{$content->title}' memerlukan minimal 2 slide media untuk dipublikasikan."
+                );
+            }
+
+            if ($files->count() > 10) {
+                throw new InvalidPublicationStateException(
+                    "Konten Carousel '{$content->title}' maksimal memiliki 10 slide media."
+                );
+            }
+
+            foreach ($files as $carouselFile) {
+                $error = $this->compatibility->validateStoredFile(
+                    $contentTypeSlug,
+                    $carouselFile->file_type,
+                    $carouselFile->file_name
+                );
+
+                if ($error !== null) {
+                    throw new InvalidPublicationStateException(
+                        "File materi '{$carouselFile->file_name}' tidak kompatibel dengan jenis konten 'carousel': {$error}"
+                    );
+                }
+
+                $this->assertVideoDurationValid($contentTypeSlug, $carouselFile);
+            }
+
+            return;
+        }
+
         $file = $content->files()->orderByDesc('version')->first();
         if (! $file) {
             throw new InvalidPublicationStateException(
@@ -82,6 +112,27 @@ class InstagramPublishGuard
         if ($error !== null) {
             throw new InvalidPublicationStateException(
                 "File materi tidak kompatibel dengan jenis konten '{$contentTypeSlug}': {$error}"
+            );
+        }
+
+        $this->assertVideoDurationValid($contentTypeSlug, $file);
+    }
+
+    private function assertVideoDurationValid(string $contentTypeSlug, ContentFile $file): void
+    {
+        if (! $file->isVideo()) {
+            return;
+        }
+
+        $duration = app(VideoCropService::class)->probeDuration((string) $file->file_path);
+        if ($duration === null) {
+            return;
+        }
+
+        $durationError = $this->compatibility->validateVideoDuration($contentTypeSlug, $duration);
+        if ($durationError !== null) {
+            throw new InvalidPublicationStateException(
+                "Video '{$file->file_name}' tidak memenuhi syarat durasi Instagram: {$durationError}"
             );
         }
     }

@@ -9,6 +9,8 @@
         'active' => 'contents',
         'title' => 'Laporan Informasi Konten',
         'description' => 'Menampilkan judul, caption atau deskripsi, hashtag, jenis konten, status, dan informasi pembuat konten.',
+        'totalCount' => $items->count(),
+        'periodLabel' => ! empty($filters['date_from']) ? 'Mulai ' . $filters['date_from'] : 'Semua data',
     ])
 
     <form data-print-hide method="GET" action="{{ route('admin.reports.contents') }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -42,6 +44,7 @@
         <x-ui.table>
             <x-slot:head>
                 <tr>
+                    <th scope="col" class="w-10 text-center">No.</th>
                     <th scope="col">Judul &amp; Caption</th>
                     <th scope="col">Hashtag</th>
                     <th scope="col">Jenis</th>
@@ -52,6 +55,7 @@
 
             @foreach ($items as $content)
                 <tr>
+                    <td class="text-center tabular-nums text-[12px] text-soft-500">{{ $loop->iteration }}</td>
                     <td class="max-w-md">
                         <a href="{{ route('admin.contents.show', $content) }}" class="font-semibold text-navy-900 hover:text-primary-700">
                             {{ $content->title }}
@@ -91,5 +95,7 @@
     @else
         <x-ui.empty-state title="Belum ada data konten" description="Ubah filter atau buat konten baru untuk melihat laporan informasi konten." />
     @endif
+
+    @include('admin.reports.partials.print-footer')
 </div>
 @endsection

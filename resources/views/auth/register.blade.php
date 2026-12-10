@@ -11,6 +11,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-canvas-100 text-navy-900 antialiased">
+    <x-ui.toast-stack />
     <main class="flex min-h-screen flex-col items-center justify-center px-5 py-10 sm:px-8">
         <section
             data-register-single-panel
@@ -33,12 +34,6 @@
                         Gunakan email aktif Anda. Aktivasi akun memerlukan persetujuan administrator dan notifikasi akan dikirim ke email tersebut.
                     </p>
                 </div>
-
-                @if ($errors->any())
-                    <div class="mt-5" role="alert">
-                        <x-ui.alert tone="danger">{{ $errors->first() }}</x-ui.alert>
-                    </div>
-                @endif
 
                 <form id="register-form" method="POST" action="{{ route('register.store') }}" class="mt-6 space-y-4">
                     @csrf

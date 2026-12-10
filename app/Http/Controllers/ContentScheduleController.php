@@ -55,11 +55,13 @@ class ContentScheduleController extends Controller
                 'scheduled_at' => $newScheduledAt,
             ]);
 
+            $reason = trim((string) $request->validated('reason')) ?: 'Penjadwalan tayang';
+
             Schedule::create([
                 'content_id' => $content->id,
                 'old_scheduled_at' => $oldScheduledAt,
                 'new_scheduled_at' => $newScheduledAt,
-                'reason' => $request->validated('reason'),
+                'reason' => $reason,
                 'created_by' => $request->user()->id,
                 'created_at' => now(),
             ]);

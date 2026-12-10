@@ -11,16 +11,6 @@
 
 @section('content')
 <div class="space-y-5">
-    @if (session('success'))
-        <x-ui.alert tone="success">{{ session('success') }}</x-ui.alert>
-    @endif
-    @if (session('error'))
-        <x-ui.alert tone="danger">{{ session('error') }}</x-ui.alert>
-    @endif
-    @if ($errors->has('instagram_connection'))
-        <x-ui.alert tone="danger" title="Koneksi Instagram gagal">{{ $errors->first('instagram_connection') }}</x-ui.alert>
-    @endif
-
     @if ($hasPendingLink ?? false)
         <div class="flex flex-col gap-3 rounded-surface border border-warning-200 bg-warning-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="min-w-0">

@@ -43,6 +43,36 @@ class ContentPublicationController extends Controller
     }
 
     /**
+     * Endpoint JSON ringan untuk auto-refresh status job publikasi tanpa reload browser.
+     */
+    public function status(Request $request, Content $content)
+    {
+        Gate::authorize('viewPublications', $content);
+
+        $publications = $content->publications()
+            ->with('platform')
+            ->orderBy('created_at')
+            ->get();
+
+        $hasActiveJob = $publications->contains(
+            fn (Publication $pub): bool => in_array($pub->status, [Publication::STATUS_PENDING, Publication::STATUS_PROCESSING], true)
+        );
+
+        return response()->json([
+            'content_status' => $content->status,
+            'has_active_job' => $hasActiveJob,
+            'publications' => $publications->map(fn (Publication $pub): array => [
+                'id' => $pub->id,
+                'platform_name' => $pub->platform?->name ?? 'Instagram',
+                'status' => $pub->status,
+                'publication_url' => $pub->publication_url,
+                'published_at_human' => $pub->published_at ? TimezoneService::formatHumanWita($pub->published_at) : null,
+                'last_error' => $pub->last_error,
+            ])->values(),
+        ]);
+    }
+
+    /**
      * Mencatat publikasi baru pada konten ke sebuah platform (IN_PROGRESS -> PUBLISHED).
      */
     public function store(StorePublicationRequest $request, Content $content, NotificationService $notifications)

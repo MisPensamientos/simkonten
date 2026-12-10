@@ -42,6 +42,17 @@ final class ContentMediaCompatibility
     ];
 
     /**
+     * Batas durasi video (detik) sesuai spesifikasi Meta Instagram Graph API.
+     *
+     * @var array<string, array{min: float, max: float}>
+     */
+    private const VIDEO_DURATION_BOUNDS = [
+        'reels' => ['min' => 3.0, 'max' => 900.0],
+        'story' => ['min' => 3.0, 'max' => 60.0],
+        'carousel' => ['min' => 3.0, 'max' => 60.0],
+    ];
+
+    /**
      * MIME types yang diakui sebagai gambar.
      *
      * @var list<string>
@@ -82,6 +93,41 @@ final class ContentMediaCompatibility
      * @var list<string>
      */
     private const VIDEO_EXTENSIONS = ['mp4', 'mov', 'avi'];
+
+    /**
+     * Batas durasi video (detik) untuk slug jenis konten Instagram.
+     *
+     * @return array{min: float, max: float}
+     */
+    public function videoDurationBounds(?string $contentTypeSlug): array
+    {
+        $key = strtolower(trim((string) $contentTypeSlug));
+
+        return self::VIDEO_DURATION_BOUNDS[$key] ?? ['min' => 3.0, 'max' => 60.0];
+    }
+
+    /**
+     * Validasi durasi video (detik) terhadap batas minimal/maksimal Instagram.
+     */
+    public function validateVideoDuration(?string $contentTypeSlug, float $durationSeconds): ?string
+    {
+        $bounds = $this->videoDurationBounds($contentTypeSlug);
+        $min = $bounds['min'];
+        $max = $bounds['max'];
+
+        // Toleransi kecil 0.15 dtk untuk pembulatan frame FFmpeg
+        if ($durationSeconds + 0.15 < $min) {
+            return 'Durasi video minimal '.(int) $min.' detik untuk dipublikasikan ke Instagram.';
+        }
+
+        if ($durationSeconds - 0.5 > $max) {
+            $maxLabel = $max >= 60 ? ((int) ($max / 60)).' menit' : ((int) $max).' detik';
+
+            return "Durasi video melebihi batas maksimal {$maxLabel} untuk jenis konten ini.";
+        }
+
+        return null;
+    }
 
     /**
      * Jenis media yang diizinkan untuk slug; kosong bila slug tidak dibatasi.

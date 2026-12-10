@@ -9,6 +9,8 @@
         'active' => 'schedules',
         'title' => 'Laporan Informasi Jadwal',
         'description' => 'Membandingkan tanggal dan waktu publikasi yang direncanakan dengan waktu publikasi aktual.',
+        'totalCount' => $items->count(),
+        'periodLabel' => ! empty($filters['status']) ? 'Status: ' . $filters['status'] : 'Semua data',
     ])
 
     <form data-print-hide method="GET" action="{{ route('admin.reports.schedules') }}" class="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -40,6 +42,7 @@
         <x-ui.table>
             <x-slot:head>
                 <tr>
+                    <th scope="col" class="w-10 text-center">No.</th>
                     <th scope="col">Konten</th>
                     <th scope="col">Status Konten</th>
                     <th scope="col">Jadwal Direncanakan (WITA)</th>
@@ -51,6 +54,7 @@
             @foreach ($items as $row)
                 @php $content = $row['content']; @endphp
                 <tr>
+                    <td class="text-center tabular-nums text-[12px] text-soft-500">{{ $loop->iteration }}</td>
                     <td>
                         <a href="{{ route('admin.contents.show', $content) }}" class="font-semibold text-navy-900 hover:text-primary-700">
                             {{ $content->title }}
@@ -75,5 +79,7 @@
     @else
         <x-ui.empty-state title="Belum ada data jadwal" description="Tambahkan jadwal pada konten untuk memantau perbandingan rencana dan realisasi." />
     @endif
+
+    @include('admin.reports.partials.print-footer')
 </div>
 @endsection

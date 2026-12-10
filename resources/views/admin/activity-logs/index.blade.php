@@ -55,10 +55,6 @@
                 <a href="{{ route('admin.activity-logs.index') }}" class="inline-flex h-9 items-center rounded-control px-2 text-[11px] font-medium text-soft-500 transition hover:text-navy-900">Reset</a>
             @endif
         </div>
-
-        @if ($errors->any())
-            <p class="text-[11px] text-danger-700 lg:col-span-5">{{ $errors->first() }}</p>
-        @endif
     </form>
 
     <x-ui.table class="hidden md:block">

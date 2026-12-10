@@ -11,6 +11,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-canvas-100 text-navy-900 antialiased">
+    <x-ui.toast-stack />
     <main class="flex min-h-screen flex-col items-center justify-center px-5 py-10 sm:px-8">
         <section
             data-login-single-panel
@@ -33,18 +34,6 @@
                         Masukkan email dan kata sandi akun Anda.
                     </p>
                 </div>
-
-                @if (session('status'))
-                    <div class="mt-6" role="status">
-                        <x-ui.alert tone="success">{{ session('status') }}</x-ui.alert>
-                    </div>
-                @endif
-
-                @if ($errors->any())
-                    <div class="mt-6" role="alert">
-                        <x-ui.alert tone="danger">{{ $errors->first() }}</x-ui.alert>
-                    </div>
-                @endif
 
                 <form id="login-form" method="POST" action="{{ route('login.store') }}" class="mt-7 space-y-5">
                     @csrf

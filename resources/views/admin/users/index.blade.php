@@ -11,13 +11,6 @@
 
 @section('content')
 <div class="space-y-5">
-    @if (session('success'))
-        <x-ui.alert tone="success">{{ session('success') }}</x-ui.alert>
-    @endif
-    @if (session('error'))
-        <x-ui.alert tone="danger">{{ session('error') }}</x-ui.alert>
-    @endif
-
     <x-ui.page-header
         title="Pengguna"
         description="Tinjau persetujuan aktivasi pendaftar baru serta kelola hak akses pengguna SIMKONTEN."

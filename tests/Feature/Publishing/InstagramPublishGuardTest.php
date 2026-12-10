@@ -133,7 +133,7 @@ class InstagramPublishGuardTest extends TestCase
         $guard->validate($content, $this->instagram);
     }
 
-    public function test_it_rejects_carousel_format_out_of_scope(): void
+    public function test_it_requires_at_least_two_slides_for_carousel_format(): void
     {
         $content = Content::factory()->create([
             'created_by' => $this->user->id,
@@ -144,7 +144,7 @@ class InstagramPublishGuardTest extends TestCase
         $guard = app(InstagramPublishGuard::class);
 
         $this->expectException(InvalidPublicationStateException::class);
-        $this->expectExceptionMessage('Carousel tidak didukung pada scope TASK-28');
+        $this->expectExceptionMessage('minimal 2 slide media');
 
         $guard->validate($content, $this->instagram);
     }

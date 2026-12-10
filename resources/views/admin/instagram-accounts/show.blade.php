@@ -15,20 +15,6 @@
 
 @section('content')
 <div class="mx-auto max-w-4xl space-y-5">
-
-    {{-- Flash & error feedback dari controller lifecycle --}}
-    @if (session('success'))
-        <x-ui.alert tone="success">{{ session('success') }}</x-ui.alert>
-    @endif
-    @if (session('error'))
-        <x-ui.alert tone="danger">{{ session('error') }}</x-ui.alert>
-    @endif
-    @if ($errors->has('instagram_connection'))
-        <x-ui.alert tone="danger" title="Koneksi Instagram gagal">
-            {{ $errors->first('instagram_connection') }}
-        </x-ui.alert>
-    @endif
-
     {{-- Identitas akun --}}
     <div class="rounded-card bg-surface p-6 shadow-surface">
         <div class="flex flex-col gap-4 border-b border-canvas-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
@@ -102,10 +88,9 @@
         </dl>
 
         @if ($account->isError() && filled($account->last_error))
-            <div class="mt-6">
-                <x-ui.alert tone="danger" title="Pesan kesalahan terakhir">
-                    {{ $account->last_error }}
-                </x-ui.alert>
+            <div class="mt-6 rounded-control border border-danger-200 bg-danger-50/60 px-4 py-3">
+                <p class="text-[12px] font-semibold text-danger-700">Pesan kesalahan terakhir</p>
+                <p class="mt-1 text-[13px] text-danger-700">{{ $account->last_error }}</p>
             </div>
         @endif
     </div>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\ActivityLog;
 use App\Models\Content;
 use App\Models\ContentFile;
 use App\Models\ContentType;
@@ -20,7 +21,7 @@ test('non-admin users are forbidden from accessing any report routes', function 
     $user = User::factory()->create(['role' => 'user']);
 
     $this->actingAs($user)->get(route('admin.reports.contents'))->assertForbidden();
-    $this->actingAs($user)->get(route('admin.reports.media'))->assertForbidden();
+    $this->actingAs($user)->get(route('admin.reports.activity-logs'))->assertForbidden();
     $this->actingAs($user)->get(route('admin.reports.schedules'))->assertForbidden();
     $this->actingAs($user)->get(route('admin.reports.publications'))->assertForbidden();
     $this->actingAs($user)->get(route('admin.reports.performance'))->assertForbidden();
@@ -94,12 +95,20 @@ test('admin can view all five specification reports with accurate data', functio
         ->assertSee('#simkonten')
         ->assertSee('Admin Laporan');
 
-    // Output 2: Laporan Media Konten
+    ActivityLog::create([
+        'user_id' => $admin->id,
+        'activity' => 'PUBLISH_CONTENT',
+        'description' => 'Menerbitkan Laporan Uji Publikasi ke Instagram',
+        'created_at' => now()->subMinutes(5),
+    ]);
+
+    // Output 2: Laporan Log Aktivitas
     $this->actingAs($admin)
-        ->get(route('admin.reports.media'))
+        ->get(route('admin.reports.activity-logs'))
         ->assertOk()
-        ->assertSee('poster-laporan.jpg')
-        ->assertSee($file->previewUrl(), false);
+        ->assertSee('PUBLISH_CONTENT')
+        ->assertSee('Menerbitkan Laporan Uji Publikasi ke Instagram')
+        ->assertSee('Admin Laporan');
 
     // Output 3: Laporan Informasi Jadwal (published 90m ago <= scheduled 60m ago => Tepat waktu)
     $this->actingAs($admin)

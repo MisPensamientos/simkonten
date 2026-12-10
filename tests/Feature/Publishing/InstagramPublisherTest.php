@@ -178,7 +178,7 @@ class InstagramPublisherTest extends TestCase
 
         $mockComposio->shouldReceive('postIgUserMediaPublish')
             ->once()
-            ->with('me', 'container_reel_123', 90)
+            ->with('me', 'container_reel_123', 180)
             ->andReturn([
                 'successful' => true,
                 'data' => ['id' => 'post_reel_456'],

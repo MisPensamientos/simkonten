@@ -10,9 +10,6 @@
         description="{{ $contents->total() }} konten menunggu keputusan persetujuan atau revisi."
     />
 
-    @if (session('success')) <x-ui.alert tone="success">{{ session('success') }}</x-ui.alert> @endif
-    @if ($errors->any()) <x-ui.alert tone="danger">{{ $errors->first() }}</x-ui.alert> @endif
-
     <div class="grid items-start gap-5 lg:grid-cols-12">
         {{-- Left Queue Column (4 cols) --}}
         <div class="rounded-surface border border-line-100 bg-surface p-4 shadow-surface lg:col-span-4">

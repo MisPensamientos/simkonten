@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ActivityLog;
 use App\Models\Content;
 use App\Models\ContentFile;
 use App\Models\Publication;
@@ -53,7 +54,48 @@ class ReportService
     }
 
     /**
-     * Output 2: Laporan Media Konten.
+     * Output 2: Laporan Log Aktivitas Sistem.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return Collection<int, ActivityLog>
+     */
+    public function activityLogReport(array $filters = []): Collection
+    {
+        $query = ActivityLog::query()
+            ->with('user')
+            ->latest('created_at')
+            ->latest('id');
+
+        if (! empty($filters['search'])) {
+            $search = trim((string) $filters['search']);
+            $query->where(function ($builder) use ($search): void {
+                $builder->where('activity', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%")
+                    ->orWhereHas('user', fn ($q) => $q->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        if (! empty($filters['activity'])) {
+            $query->where('activity', $filters['activity']);
+        }
+
+        if (! empty($filters['user_id'])) {
+            $query->where('user_id', $filters['user_id']);
+        }
+
+        if (! empty($filters['date_from'])) {
+            $query->whereDate('created_at', '>=', $filters['date_from']);
+        }
+
+        if (! empty($filters['date_to'])) {
+            $query->whereDate('created_at', '<=', $filters['date_to']);
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * Output 2 (legacy): Laporan Media Konten.
      *
      * @param  array<string, mixed>  $filters
      * @return Collection<int, ContentFile>

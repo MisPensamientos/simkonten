@@ -46,4 +46,21 @@ class NotificationController extends Controller
 
         return back()->with('success', 'Notifikasi telah ditandai sebagai sudah dibaca.');
     }
+
+    /**
+     * Endpoint JSON ringan untuk auto-refresh indikator notifikasi belum dibaca di header.
+     */
+    public function unreadSummary(Request $request)
+    {
+        Gate::authorize('viewAny', Notification::class);
+
+        $unreadCount = $request->user()
+            ->notifications()
+            ->whereNull('read_at')
+            ->count();
+
+        return response()->json([
+            'unread_count' => $unreadCount,
+        ]);
+    }
 }

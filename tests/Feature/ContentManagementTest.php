@@ -167,34 +167,65 @@ class ContentManagementTest extends TestCase
         ]);
     }
 
-    public function test_content_cannot_be_hard_deleted_if_has_files(): void
+    public function test_admin_can_delete_content_with_files_or_approved_status(): void
     {
-        $content = Content::factory()->create([
+        $contentWithFile = Content::factory()->create([
             'status' => Content::STATUS_DRAFT,
             'created_by' => $this->admin->id,
         ]);
 
         ContentFile::factory()->create([
-            'content_id' => $content->id,
+            'content_id' => $contentWithFile->id,
             'uploaded_by' => $this->admin->id,
         ]);
 
-        $response = $this->actingAs($this->admin)->delete(route('admin.contents.destroy', $content));
-
-        $response->assertSessionHas('error');
-        $this->assertDatabaseHas('contents', ['id' => $content->id]);
-    }
-
-    public function test_content_cannot_be_hard_deleted_if_status_beyond_draft(): void
-    {
-        $content = Content::factory()->create([
+        $approvedContent = Content::factory()->create([
             'status' => Content::STATUS_APPROVED,
             'created_by' => $this->admin->id,
         ]);
 
-        $response = $this->actingAs($this->admin)->delete(route('admin.contents.destroy', $content));
+        $this->actingAs($this->admin)
+            ->delete(route('admin.contents.destroy', $contentWithFile))
+            ->assertRedirect(route('admin.contents.index'))
+            ->assertSessionHas('success');
 
-        $response->assertSessionHas('error');
-        $this->assertDatabaseHas('contents', ['id' => $content->id]);
+        $this->assertDatabaseMissing('contents', ['id' => $contentWithFile->id]);
+
+        $this->actingAs($this->admin)
+            ->delete(route('admin.contents.destroy', $approvedContent))
+            ->assertRedirect(route('admin.contents.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('contents', ['id' => $approvedContent->id]);
+    }
+
+    public function test_admin_can_bulk_delete_selected_contents(): void
+    {
+        $c1 = Content::factory()->create(['status' => Content::STATUS_APPROVED, 'created_by' => $this->admin->id]);
+        $c2 = Content::factory()->create(['status' => Content::STATUS_DRAFT, 'created_by' => $this->admin->id]);
+        $c3 = Content::factory()->create(['status' => Content::STATUS_DRAFT, 'created_by' => $this->admin->id]);
+
+        $response = $this->actingAs($this->admin)->delete(route('admin.contents.bulk-destroy'), [
+            'content_ids' => [$c1->id, $c2->id],
+        ]);
+
+        $response->assertRedirect(route('admin.contents.index'));
+        $response->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('contents', ['id' => $c1->id]);
+        $this->assertDatabaseMissing('contents', ['id' => $c2->id]);
+        $this->assertDatabaseHas('contents', ['id' => $c3->id]);
+    }
+
+    public function test_user_cannot_bulk_delete_approved_or_other_users_contents(): void
+    {
+        $user = User::factory()->user()->create();
+        $approved = Content::factory()->create(['status' => Content::STATUS_APPROVED, 'created_by' => $user->id]);
+
+        $this->actingAs($user)
+            ->delete(route('admin.contents.bulk-destroy'), ['content_ids' => [$approved->id]])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('contents', ['id' => $approved->id]);
     }
 }

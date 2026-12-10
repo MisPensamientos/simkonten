@@ -17,10 +17,6 @@
 @endphp
 
 <div class="space-y-5">
-    @if (session('success'))
-        <x-ui.alert tone="success">{{ session('success') }}</x-ui.alert>
-    @endif
-
     <x-ui.page-header
         title="Notifikasi"
         description="Pengingat jadwal, permintaan tinjauan, revisi, dan konfirmasi publikasi Instagram."

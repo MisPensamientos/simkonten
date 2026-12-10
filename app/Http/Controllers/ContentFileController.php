@@ -161,6 +161,47 @@ class ContentFileController extends Controller
     }
 
     /**
+     * Menyajikan gambar cover video secara inline bagi pengguna yang berwenang.
+     */
+    public function cover(Request $request, Content $content, ContentFile $file)
+    {
+        Gate::authorize('viewFiles', $content);
+
+        if ((int) $file->content_id !== (int) $content->id || empty($file->cover_path)) {
+            abort(404, 'Cover video tidak ditemukan.');
+        }
+
+        $disk = Storage::disk('local');
+        if (! $disk->exists($file->cover_path)) {
+            abort(404, 'File cover fisik tidak ditemukan pada server.');
+        }
+
+        return response()->file($disk->path($file->cover_path), [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, max-age=300',
+        ]);
+    }
+
+    /**
+     * Menyajikan gambar cover video secara publik via temporary signed URL (Reels cover_url).
+     */
+    public function serveSignedCover(Request $request, ContentFile $contentFile)
+    {
+        if (empty($contentFile->cover_path)) {
+            abort(404, 'Cover video tidak ditemukan.');
+        }
+
+        $disk = Storage::disk('local');
+        if (! $disk->exists($contentFile->cover_path)) {
+            abort(404, 'File cover fisik tidak ditemukan pada server.');
+        }
+
+        return response()->file($disk->path($contentFile->cover_path), [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /**
      * Mengunduh file materi secara aman melalui otorisasi server-side.
      */
     public function download(Request $request, Content $content, ContentFile $file)
@@ -234,6 +275,7 @@ class ContentFileController extends Controller
         }
 
         $filePath = $file->file_path;
+        $coverPath = $file->cover_path;
         $fileName = $file->file_name;
         $fileVersion = $file->version;
 
@@ -251,6 +293,9 @@ class ContentFileController extends Controller
         $disk = Storage::disk('local');
         if ($filePath && ! $file->isExternalUrl() && $disk->exists($filePath)) {
             $disk->delete($filePath);
+        }
+        if ($coverPath && $disk->exists($coverPath)) {
+            $disk->delete($coverPath);
         }
 
         return back()->with('success', "File materi Versi {$fileVersion} berhasil dihapus.");

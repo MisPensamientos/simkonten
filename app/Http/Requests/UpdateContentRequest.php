@@ -73,10 +73,9 @@ class UpdateContentRequest extends FormRequest
                 'required',
                 Rule::in($allowedStatuses),
             ],
-            'scheduled_at' => [
-                'nullable',
-                'date',
-            ],
+            'scheduled_at' => $this->user()?->isAdmin()
+                ? ['nullable', 'date']
+                : ['prohibited'],
             'submit_action' => [
                 'nullable',
                 Rule::in(['draft', 'submit']),
@@ -140,6 +139,7 @@ class UpdateContentRequest extends FormRequest
             'title.max' => 'Judul konten maksimal 255 karakter.',
             'status.required' => 'Status konten wajib diisi.',
             'status.in' => 'Status konten tidak valid atau konten yang sudah dipublikasikan tidak dapat diturunkan statusnya.',
+            'scheduled_at.prohibited' => 'Penjadwalan tayang hanya dapat diatur oleh administrator.',
         ];
     }
 }

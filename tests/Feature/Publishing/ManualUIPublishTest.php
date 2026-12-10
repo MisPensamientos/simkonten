@@ -82,7 +82,7 @@ class ManualUIPublishTest extends TestCase
         $response = $this->actingAs($this->admin)->get(route('admin.contents.show', $content));
 
         $response->assertOk();
-        $response->assertSee('Publikasikan Sekarang ke Instagram');
+        $response->assertSee('Publikasikan ke Instagram');
         $response->assertSee(route('admin.contents.publications.publish', $content));
     }
 
@@ -114,10 +114,10 @@ class ManualUIPublishTest extends TestCase
         $response = $this->actingAs($this->admin)->get(route('admin.contents.show', $content));
 
         $response->assertOk();
-        $response->assertSee('Gagal');
+        $response->assertSee('Gagal tayang');
         $response->assertSee('Composio connection timed out during execution.');
-        $response->assertSee('Coba Publikasikan Ulang');
-        $response->assertSee('via Composio');
+        $response->assertSee('Coba terbitkan ulang');
+        $response->assertSee('data-publication-poller', false);
     }
 
     public function test_submitting_publish_route_updates_publication_to_pending_and_dispatches_job(): void

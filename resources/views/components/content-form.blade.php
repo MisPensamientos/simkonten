@@ -150,9 +150,22 @@
                         <div class="space-y-4">
                             <div class="rounded-control border border-dashed border-line-300 bg-canvas-50 p-5 text-center transition hover:border-primary-400">
                                 <x-heroicon-o-cloud-arrow-up class="mx-auto size-8 text-soft-400" aria-hidden="true" />
-                                <label for="media" class="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-control bg-primary-700 px-3.5 py-2 text-[12px] font-medium text-primary-foreground transition hover:bg-primary-800">
-                                    Pilih file media
-                                </label>
+                                <div class="mt-2 flex flex-wrap items-center justify-center gap-2">
+                                    <label for="media" class="inline-flex cursor-pointer items-center gap-1.5 rounded-control bg-primary-700 px-3.5 py-2 text-[12px] font-medium text-primary-foreground transition hover:bg-primary-800">
+                                        Pilih file media
+                                    </label>
+                                    <label data-add-slide-btn class="hidden cursor-pointer items-center gap-1.5 rounded-control border border-line-200 bg-surface px-3.5 py-2 text-[12px] font-medium text-navy-900 transition hover:bg-canvas-100">
+                                        <x-heroicon-o-plus class="size-3.5" aria-hidden="true" />
+                                        <span>Tambah slide</span>
+                                        <input
+                                            type="file"
+                                            multiple
+                                            accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/x-msvideo"
+                                            class="sr-only"
+                                            data-add-slide-input
+                                        />
+                                    </label>
+                                </div>
                                 <input
                                     id="media"
                                     name="media[]"
@@ -166,7 +179,28 @@
                                 </p>
                             </div>
 
+                            <div data-media-grid-bar class="hidden items-center justify-between gap-2 text-[12px]">
+                                <span data-media-count-label class="font-medium text-navy-900">0 media terpilih</span>
+                                <button
+                                    type="button"
+                                    data-media-clear-all
+                                    class="inline-flex items-center gap-1 rounded-control px-2 py-1 text-[11px] font-medium text-danger-700 transition hover:bg-danger-50"
+                                >
+                                    <x-heroicon-o-trash class="size-3.5" aria-hidden="true" />
+                                    Hapus semua
+                                </button>
+                            </div>
+                            <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/x-msvideo"
+                                class="sr-only"
+                                data-replace-slide-input
+                            />
+
                             <div class="hidden grid-cols-3 gap-2.5 sm:grid-cols-4" data-media-preview-grid></div>
+
+                            <input type="hidden" name="video_crops" value="{}" data-video-crops-input />
+                            <div class="hidden" data-video-cover-inputs></div>
 
                             @error('media')
                                 <x-ui.helper variant="error">{{ $message }}</x-ui.helper>
@@ -261,7 +295,8 @@
                                 type="submit"
                                 name="submit_action"
                                 value="draft"
-                                class="inline-flex min-h-9 items-center justify-center rounded-control border border-line-200 bg-surface px-3.5 text-[13px] font-medium text-navy-900 transition hover:bg-canvas-100"
+                                data-form-submit
+                                class="inline-flex min-h-9 items-center justify-center rounded-control border border-line-200 bg-surface px-3.5 text-[13px] font-medium text-navy-900 transition hover:bg-canvas-100 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 {{ $isEdit ? 'Simpan draf' : 'Simpan sebagai draf' }}
                             </button>
@@ -269,7 +304,8 @@
                                 type="submit"
                                 name="submit_action"
                                 value="submit"
-                                class="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-control bg-primary-700 px-4 text-[13px] font-medium text-primary-foreground transition hover:bg-primary-800"
+                                data-form-submit
+                                class="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-control bg-primary-700 px-4 text-[13px] font-medium text-primary-foreground transition hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <x-heroicon-o-paper-airplane class="size-4" aria-hidden="true" />
                                 Simpan &amp; kirim tinjauan
@@ -277,7 +313,8 @@
                         @else
                             <button
                                 type="submit"
-                                class="inline-flex min-h-9 items-center justify-center rounded-control bg-primary-700 px-4 text-[13px] font-medium text-primary-foreground transition hover:bg-primary-800"
+                                data-form-submit
+                                class="inline-flex min-h-9 items-center justify-center rounded-control bg-primary-700 px-4 text-[13px] font-medium text-primary-foreground transition hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 {{ $isEdit ? 'Simpan perubahan' : 'Simpan konten' }}
                             </button>
@@ -409,6 +446,100 @@
                             </div>
                         </div>
 
+                        {{-- Kontrol Khusus Video: Framing Rasio, Potong Durasi, & Pilih Cover --}}
+                        <div data-video-controls class="hidden space-y-3 border-t border-line-100 bg-canvas-50/90 px-3 py-3 text-[11px]">
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-semibold text-navy-900">Crop rasio video</span>
+                                    <span data-video-zoom-label class="font-semibold tabular-nums text-navy-900">100%</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-soft-600">Zoom</span>
+                                    <input type="range" min="1" max="2.5" step="0.05" value="1" data-video-zoom-slider aria-label="Zoom video" class="h-1.5 flex-1 cursor-pointer accent-primary-700" />
+                                    <button type="button" data-video-pan-left aria-label="Geser kiri" class="inline-flex h-6 w-6 items-center justify-center rounded-control border border-line-200 bg-surface text-navy-900 hover:bg-canvas-100">←</button>
+                                    <button type="button" data-video-pan-right aria-label="Geser kanan" class="inline-flex h-6 w-6 items-center justify-center rounded-control border border-line-200 bg-surface text-navy-900 hover:bg-canvas-100">→</button>
+                                    <button type="button" data-video-crop-reset class="rounded-control border border-line-200 bg-surface px-2 py-0.5 font-medium text-soft-600 hover:bg-canvas-100 hover:text-navy-900">Reset</button>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2 border-t border-line-100 pt-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-semibold text-navy-900">
+                                        Potong durasi video
+                                        <span data-video-duration-limit class="ml-1 font-normal text-soft-500"></span>
+                                    </span>
+                                    <span data-video-trim-summary class="tabular-nums font-medium text-primary-700">Durasi penuh</span>
+                                </div>
+                                <div
+                                    data-trim-track
+                                    class="relative h-10 w-full select-none touch-none overflow-hidden rounded-control border border-line-200 bg-canvas-100"
+                                >
+                                    <div class="pointer-events-none absolute inset-0 flex items-center justify-between px-2 opacity-35" aria-hidden="true">
+                                        @for ($t = 0; $t < 16; $t++)
+                                            <span class="h-4 w-px bg-soft-400"></span>
+                                        @endfor
+                                    </div>
+                                    <div data-trim-mask-left class="pointer-events-none absolute inset-y-0 left-0 bg-strong/45" style="width: 0%;"></div>
+                                    <div data-trim-mask-right class="pointer-events-none absolute inset-y-0 right-0 bg-strong/45" style="width: 0%;"></div>
+                                    <div
+                                        data-trim-window
+                                        class="absolute inset-y-0 cursor-grab border-y-2 border-primary-700 bg-primary-700/15 active:cursor-grabbing"
+                                        style="left: 0%; width: 100%;"
+                                    >
+                                        <div
+                                            data-trim-handle="start"
+                                            role="slider"
+                                            aria-label="Geser awal potongan video"
+                                            class="absolute inset-y-0 -left-0.5 flex w-3.5 cursor-ew-resize items-center justify-center rounded-l-sm bg-primary-700 text-primary-foreground shadow-xs"
+                                        >
+                                            <span class="h-3.5 w-0.5 rounded-full bg-primary-foreground/90"></span>
+                                        </div>
+                                        <div
+                                            data-trim-handle="end"
+                                            role="slider"
+                                            aria-label="Geser akhir potongan video"
+                                            class="absolute inset-y-0 -right-0.5 flex w-3.5 cursor-ew-resize items-center justify-center rounded-r-sm bg-primary-700 text-primary-foreground shadow-xs"
+                                        >
+                                            <span class="h-3.5 w-0.5 rounded-full bg-primary-foreground/90"></span>
+                                        </div>
+                                    </div>
+                                    <div
+                                        data-trim-playhead
+                                        class="pointer-events-none absolute inset-y-0 w-0.5 bg-surface shadow-[0_0_0_1px_rgba(45,36,30,0.5)]"
+                                        style="left: 0%;"
+                                    ></div>
+                                </div>
+                                <div class="flex items-center justify-between text-[10px] tabular-nums text-soft-500">
+                                    <span data-trim-start-label>00:00</span>
+                                    <span>Geser handle kiri/kanan</span>
+                                    <span data-trim-end-label>00:00</span>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2 border-t border-line-100 pt-2.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-semibold text-navy-900">Cover video</span>
+                                    <span data-video-cover-time-label class="tabular-nums text-soft-600">Frame 0.0 dtk</span>
+                                </div>
+                                <div class="flex items-center gap-2.5">
+                                    <div class="h-14 w-11 shrink-0 overflow-hidden rounded-control border border-line-200 bg-strong">
+                                        <canvas data-video-cover-canvas width="88" height="112" class="h-full w-full object-cover"></canvas>
+                                        <img data-video-cover-custom-img alt="Cover custom" class="hidden h-full w-full object-cover" />
+                                    </div>
+                                    <div class="min-w-0 flex-1 space-y-1.5">
+                                        <input type="range" min="0" max="10" step="0.1" value="0" data-video-cover-slider aria-label="Pilih waktu frame cover" class="h-1.5 w-full cursor-pointer accent-primary-700" />
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <label class="inline-flex cursor-pointer items-center rounded-control border border-line-200 bg-surface px-2 py-1 text-[11px] font-medium text-navy-900 transition hover:bg-canvas-100">
+                                                <span>Unggah cover</span>
+                                                <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" data-video-cover-picker />
+                                            </label>
+                                            <button type="button" data-video-cover-clear class="hidden text-[11px] font-medium text-danger-700 hover:underline">Pakai frame video</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         {{-- Mockup IG Footer --}}
                         <div class="space-y-1.5 px-3 py-2.5">
                             <div class="flex items-center justify-between text-navy-900">
@@ -464,6 +595,38 @@
             const cropResetBtn = form.querySelector('[data-crop-reset]');
             const cropHint = form.querySelector('[data-crop-hint]');
             const submitActionHidden = form.querySelector('[data-submit-action-hidden]');
+            const submitButtons = Array.from(form.querySelectorAll('[data-form-submit]'));
+            const addSlideBtn = form.querySelector('[data-add-slide-btn]');
+            const addSlideInput = form.querySelector('[data-add-slide-input]');
+            const mediaGridBar = form.querySelector('[data-media-grid-bar]');
+            const mediaCountLabel = form.querySelector('[data-media-count-label]');
+            const mediaClearAllBtn = form.querySelector('[data-media-clear-all]');
+            const replaceSlideInput = form.querySelector('[data-replace-slide-input]');
+            let replaceTargetIndex = null;
+            const videoCropsInput = form.querySelector('[data-video-crops-input]');
+            const videoCoverInputsWrap = form.querySelector('[data-video-cover-inputs]');
+            const videoControls = form.querySelector('[data-video-controls]');
+            const videoZoomSlider = form.querySelector('[data-video-zoom-slider]');
+            const videoZoomLabel = form.querySelector('[data-video-zoom-label]');
+            const videoPanLeftBtn = form.querySelector('[data-video-pan-left]');
+            const videoPanRightBtn = form.querySelector('[data-video-pan-right]');
+            const videoCropResetBtn = form.querySelector('[data-video-crop-reset]');
+            const trimTrack = form.querySelector('[data-trim-track]');
+            const trimWindow = form.querySelector('[data-trim-window]');
+            const trimMaskLeft = form.querySelector('[data-trim-mask-left]');
+            const trimMaskRight = form.querySelector('[data-trim-mask-right]');
+            const trimPlayhead = form.querySelector('[data-trim-playhead]');
+            const trimStartLabel = form.querySelector('[data-trim-start-label]');
+            const trimEndLabel = form.querySelector('[data-trim-end-label]');
+            const videoTrimSummary = form.querySelector('[data-video-trim-summary]');
+            const videoDurationLimitLabel = form.querySelector('[data-video-duration-limit]');
+            const videoCoverSlider = form.querySelector('[data-video-cover-slider]');
+            const videoCoverTimeLabel = form.querySelector('[data-video-cover-time-label]');
+            const videoCoverCanvas = form.querySelector('[data-video-cover-canvas]');
+            const videoCoverCustomImg = form.querySelector('[data-video-cover-custom-img]');
+            const videoCoverPicker = form.querySelector('[data-video-cover-picker]');
+            const videoCoverClearBtn = form.querySelector('[data-video-cover-clear]');
+            let activeVideoEl = null;
 
             const ratioClassMap = {
                 '4/5': 'aspect-[4/5]',
@@ -581,6 +744,154 @@
                 }
             };
 
+            const syncVideoCropsPayload = () => {
+                if (!videoCropsInput) return;
+                const payload = {};
+                mediaItems.forEach((item, idx) => {
+                    if (item.isVideo && !item.isExisting) {
+                        payload[idx] = {
+                            zoom: item.zoom || 1,
+                            panNormX: item.panNormX || 0,
+                            panNormY: item.panNormY || 0,
+                            trimStart: item.trimStart ?? 0,
+                            trimEnd: item.trimEnd ?? null,
+                            coverTime: item.coverTime ?? 0,
+                        };
+                    }
+                });
+                videoCropsInput.value = JSON.stringify(payload);
+            };
+
+            const applyActiveVideoTransform = () => {
+                const item = mediaItems[activeIndex];
+                if (!item || !item.isVideo || !activeVideoEl) return;
+                const z = Math.max(1, Math.min(2.5, Number(item.zoom || 1)));
+                const px = Math.max(-0.4, Math.min(0.4, Number(item.panNormX || 0))) * 100;
+                const py = Math.max(-0.4, Math.min(0.4, Number(item.panNormY || 0))) * 100;
+                activeVideoEl.style.transform = `scale(${z}) translate(${px}%, ${py}%)`;
+                if (videoZoomSlider) videoZoomSlider.value = String(z);
+                if (videoZoomLabel) videoZoomLabel.textContent = `${Math.round(z * 100)}%`;
+                syncVideoCropsPayload();
+            };
+
+            const drawVideoCoverFrame = () => {
+                const item = mediaItems[activeIndex];
+                if (!item || !item.isVideo || !activeVideoEl || !videoCoverCanvas) return;
+                if (item.customCoverUrl) return;
+                const ctx = videoCoverCanvas.getContext('2d');
+                if (!ctx || !activeVideoEl.videoWidth || !activeVideoEl.videoHeight) return;
+                const cw = videoCoverCanvas.width;
+                const ch = videoCoverCanvas.height;
+                const vw = activeVideoEl.videoWidth;
+                const vh = activeVideoEl.videoHeight;
+                const scale = Math.max(cw / vw, ch / vh);
+                const dw = vw * scale;
+                const dh = vh * scale;
+                ctx.clearRect(0, 0, cw, ch);
+                ctx.drawImage(activeVideoEl, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+            };
+
+            const formatTimecode = (sec) => {
+                const s = Math.max(0, Number(sec || 0));
+                const m = Math.floor(s / 60);
+                const r = Math.floor(s % 60);
+                return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+            };
+
+            const getVideoDurationBounds = (slug = getSelectedSlug()) => {
+                if (slug === 'reels') {
+                    return { min: 3, max: 900, label: '(3 dtk – 15 mnt)', maxText: '15 menit' };
+                }
+                return { min: 3, max: 60, label: '(3–60 dtk)', maxText: '60 detik' };
+            };
+
+            const enforceVideoDurationBounds = (item, { notify = false } = {}) => {
+                if (!item || !item.isVideo || !item.duration) return;
+                const bounds = getVideoDurationBounds();
+                const dur = Number(item.duration);
+                const start = Math.max(0, Number(item.trimStart ?? 0));
+                let end = item.trimEnd === null || item.trimEnd === undefined || item.trimEnd === 0
+                    ? dur
+                    : Math.min(dur, Number(item.trimEnd));
+
+                let clamped = false;
+                if (end - start > bounds.max) {
+                    end = Math.min(dur, Math.round((start + bounds.max) * 10) / 10);
+                    clamped = true;
+                }
+
+                item.trimStart = Math.round(start * 10) / 10;
+                item.trimEnd = Math.round(end * 10) / 10;
+
+                if (clamped && notify) {
+                    window.simkontenToast?.show({
+                        key: 'video-duration-clamp',
+                        tone: 'info',
+                        title: 'Durasi potong disesuaikan',
+                        message: `Batas maksimal jenis konten ini adalah ${bounds.maxText}. Geser jendela timeline untuk memilih bagian video.`,
+                        duration: 6000,
+                    });
+                }
+            };
+
+            const updateVideoControlsUI = () => {
+                const item = mediaItems[activeIndex];
+                if (!item || !item.isVideo || item.isExisting) {
+                    videoControls?.classList.add('hidden');
+                    return;
+                }
+                videoControls?.classList.remove('hidden');
+
+                const bounds = getVideoDurationBounds();
+                if (videoDurationLimitLabel) {
+                    videoDurationLimitLabel.textContent = bounds.label;
+                }
+
+                const dur = Number(item.duration || 0);
+                const start = Math.max(0, Number(item.trimStart ?? 0));
+                const end = dur > 0 ? Math.min(dur, Number(item.trimEnd ?? dur)) : Number(item.trimEnd ?? 0);
+                const coverTime = Number(item.coverTime ?? start);
+
+                if (dur > 0) {
+                    const leftPct = Math.max(0, Math.min(100, (start / dur) * 100));
+                    const rightPct = Math.max(0, Math.min(100, ((dur - end) / dur) * 100));
+                    const widthPct = Math.max(1, 100 - leftPct - rightPct);
+                    if (trimMaskLeft) trimMaskLeft.style.width = `${leftPct}%`;
+                    if (trimMaskRight) trimMaskRight.style.width = `${rightPct}%`;
+                    if (trimWindow) {
+                        trimWindow.style.left = `${leftPct}%`;
+                        trimWindow.style.width = `${widthPct}%`;
+                    }
+                    if (trimStartLabel) trimStartLabel.textContent = formatTimecode(start);
+                    if (trimEndLabel) trimEndLabel.textContent = formatTimecode(end);
+                    if (videoTrimSummary) {
+                        const clipped = Math.max(0.5, end - start);
+                        videoTrimSummary.textContent = `${formatTimecode(start)} – ${formatTimecode(end)} · ${clipped.toFixed(1)} dtk`;
+                    }
+                } else if (videoTrimSummary) {
+                    videoTrimSummary.textContent = 'Memuat durasi...';
+                }
+                if (videoCoverSlider) {
+                    videoCoverSlider.min = String(start);
+                    videoCoverSlider.max = String(Math.max(start + 0.1, end || dur || 10));
+                    videoCoverSlider.value = String(coverTime);
+                }
+                if (videoCoverTimeLabel) {
+                    videoCoverTimeLabel.textContent = item.customCoverUrl
+                        ? 'Cover unggahan kustom'
+                        : `Frame ${coverTime.toFixed(1)} dtk`;
+                }
+                if (videoCoverCustomImg && videoCoverCanvas) {
+                    const hasCustom = Boolean(item.customCoverUrl);
+                    videoCoverCustomImg.src = item.customCoverUrl || '';
+                    videoCoverCustomImg.classList.toggle('hidden', !hasCustom);
+                    videoCoverCanvas.classList.toggle('hidden', hasCustom);
+                    videoCoverClearBtn?.classList.toggle('hidden', !hasCustom);
+                }
+
+                applyActiveVideoTransform();
+            };
+
             const renderActiveStage = () => {
                 if (!liveStage) return;
 
@@ -592,11 +903,13 @@
                     if (child !== cropGrid) child.remove();
                 });
                 activeImgEl = null;
+                activeVideoEl = null;
                 updateCarouselChrome();
 
                 const item = mediaItems[activeIndex];
                 if (!item) {
                     cropControls?.classList.add('hidden');
+                    videoControls?.classList.add('hidden');
                     liveStage.classList.remove('cursor-grab', 'cursor-grabbing', 'touch-none');
                     const empty = document.createElement('div');
                     empty.className = 'flex flex-col items-center gap-2 px-6 text-center text-soft-400';
@@ -613,11 +926,37 @@
                     v.playsInline = true;
                     v.controls = true;
                     v.preload = 'metadata';
-                    v.className = 'h-full w-full bg-strong object-contain';
+                    v.className = 'h-full w-full bg-strong object-cover transition-transform duration-100';
+                    v.addEventListener('loadedmetadata', () => {
+                        if (!item.duration && Number.isFinite(v.duration)) {
+                            item.duration = Math.round(v.duration * 10) / 10;
+                        }
+                        enforceVideoDurationBounds(item, { notify: true });
+                        updateVideoControlsUI();
+                        evaluateMediaCompatibility();
+                    });
+                    v.addEventListener('loadeddata', drawVideoCoverFrame);
+                    v.addEventListener('seeked', drawVideoCoverFrame);
+                    v.addEventListener('timeupdate', () => {
+                        const dur = Number(item.duration || v.duration || 0);
+                        const start = Number(item.trimStart ?? 0);
+                        const end = Number(item.trimEnd ?? dur);
+                        if (end > start && v.currentTime >= end) {
+                            v.currentTime = start;
+                        }
+                        if (trimPlayhead && dur > 0) {
+                            const pct = Math.max(0, Math.min(100, (v.currentTime / dur) * 100));
+                            trimPlayhead.style.left = `${pct}%`;
+                        }
+                    });
+                    activeVideoEl = v;
                     liveStage.insertBefore(v, cropGrid);
+                    updateVideoControlsUI();
                     highlightActiveThumb();
                     return;
                 }
+
+                videoControls?.classList.add('hidden');
 
                 if (item.isExisting) {
                     cropControls?.classList.add('hidden');
@@ -720,44 +1059,173 @@
                     }
                 }
 
+                mediaItems.forEach((item) => {
+                    if (item.isVideo && item.duration > 0) {
+                        enforceVideoDurationBounds(item, { notify: true });
+                    }
+                });
+                updateVideoControlsUI();
                 updatePreviewRatio();
+                evaluateMediaCompatibility();
             };
 
-            const renderPreviews = () => {
-                if (!mediaInput) return;
-                mediaItems.forEach((m) => URL.revokeObjectURL(m.url));
-                const files = Array.from(mediaInput.files || []);
+            const showMediaWarning = (msg) => {
+                if (msg) {
+                    window.simkontenToast?.show({
+                        key: 'media-compatibility',
+                        tone: 'danger',
+                        title: 'Media tidak sesuai',
+                        message: msg,
+                        duration: 0,
+                    });
+                } else {
+                    window.simkontenToast?.dismiss('media-compatibility');
+                }
+                submitButtons.forEach((btn) => {
+                    btn.disabled = Boolean(msg);
+                });
+            };
+
+            const evaluateMediaCompatibility = () => {
+                const slug = getSelectedSlug();
+                const count = mediaItems.length;
+                const hasVideo = mediaItems.some((m) => m.isVideo);
+                const hasImage = mediaItems.some((m) => m.isImage);
+
+                // Nonaktifkan opsi jenis konten non-Carousel bila sudah ada lebih dari 1 slide
+                if (typeSelect) {
+                    Array.from(typeSelect.options).forEach((opt) => {
+                        const optSlug = (opt.dataset.slug || '').toLowerCase();
+                        if (!optSlug) return;
+                        opt.disabled = count > 1 && optSlug !== 'carousel';
+                    });
+                }
+
+                // Tampilkan tombol + Tambah slide khusus Carousel yang sudah punya 1..4 slide
+                if (addSlideBtn) {
+                    const showAdd = slug === 'carousel' && count >= 1 && count < 5;
+                    addSlideBtn.classList.toggle('hidden', !showAdd);
+                    addSlideBtn.classList.toggle('inline-flex', showAdd);
+                }
+
+                if (count === 0 || !slug) {
+                    showMediaWarning('');
+                    return;
+                }
+
+                if (count > 1 && slug !== 'carousel') {
+                    showMediaWarning('Media lebih dari 1 slide hanya tersedia untuk jenis Carousel.');
+                    return;
+                }
+
+                if (slug === 'single_image' && hasVideo) {
+                    showMediaWarning('Media video tidak didukung untuk Single Image. Ganti jenis konten ke Reels atau Story.');
+                    return;
+                }
+
+                if (slug === 'reels' && hasImage) {
+                    showMediaWarning('Reels hanya menerima media video. Ganti ke Single Image / Story, atau unggah video.');
+                    return;
+                }
+
+                if (slug === 'carousel' && count === 1) {
+                    showMediaWarning(
+                        hasVideo
+                            ? 'Carousel membutuhkan minimal 2 slide. Tambahkan slide lain untuk Carousel campur, atau ganti ke Reels / Story.'
+                            : 'Carousel membutuhkan minimal 2 slide. Tambahkan slide lain atau ganti jenis konten ke Single Image.'
+                    );
+                    return;
+                }
+
+                // Cek batas durasi video Instagram (minimal 3 dtk, maks 60 dtk Story/Carousel, 900 dtk Reels)
+                const durationBounds = getVideoDurationBounds(slug);
+                for (const item of mediaItems) {
+                    if (!item.isVideo || !item.duration) continue;
+                    if (item.duration + 0.15 < durationBounds.min) {
+                        showMediaWarning(`Durasi video minimal ${durationBounds.min} detik untuk dipublikasikan ke Instagram.`);
+                        return;
+                    }
+                    const clipped = Number(item.trimEnd ?? item.duration) - Number(item.trimStart ?? 0);
+                    if (clipped + 0.15 < durationBounds.min) {
+                        showMediaWarning(`Panjang potongan video minimal ${durationBounds.min} detik.`);
+                        return;
+                    }
+                    if (clipped - 0.5 > durationBounds.max) {
+                        showMediaWarning(`Durasi video melebihi batas maksimal ${durationBounds.maxText} untuk jenis konten ini.`);
+                        return;
+                    }
+                }
+
+                showMediaWarning('');
+            };
+
+            const syncMediaInputFiles = () => {
+                if (!mediaInput || typeof DataTransfer === 'undefined') return;
+                const dt = new DataTransfer();
+                mediaItems.forEach((item) => {
+                    if (item.file) dt.items.add(item.file);
+                });
+                mediaInput.files = dt.files;
+            };
+
+            const rebuildVideoCoverInputs = () => {
+                if (!videoCoverInputsWrap || typeof DataTransfer === 'undefined') return;
+                videoCoverInputsWrap.innerHTML = '';
+                mediaItems.forEach((item, idx) => {
+                    if (item.isVideo && item.customCoverFile) {
+                        const input = document.createElement('input');
+                        input.type = 'file';
+                        input.name = `video_covers[${idx}]`;
+                        input.dataset.coverInputIndex = String(idx);
+                        const dt = new DataTransfer();
+                        dt.items.add(item.customCoverFile);
+                        input.files = dt.files;
+                        videoCoverInputsWrap.appendChild(input);
+                    }
+                });
+            };
+
+            const removeSlideAt = (idx) => {
+                const removed = mediaItems[idx];
+                if (!removed) return;
+                if (removed.url && !removed.isExisting) URL.revokeObjectURL(removed.url);
+                if (removed.customCoverUrl) URL.revokeObjectURL(removed.customCoverUrl);
+                mediaItems.splice(idx, 1);
+                if (activeIndex >= mediaItems.length) {
+                    activeIndex = Math.max(0, mediaItems.length - 1);
+                }
+                syncMediaInputFiles();
+                rebuildVideoCoverInputs();
+                rebuildPreviewGrid();
+            };
+
+            const rebuildPreviewGrid = () => {
                 const cls = ratioClassMap[getSelectedRatio()] || 'aspect-[4/5]';
-
-                mediaItems = files.map((file) => ({
-                    file,
-                    url: URL.createObjectURL(file),
-                    isImage: file.type.startsWith('image/'),
-                    isVideo: file.type.startsWith('video/'),
-                    zoom: 1,
-                    panNormX: 0,
-                    panNormY: 0,
-                    natW: 0,
-                    natH: 0,
-                    dirty: false,
-                }));
-                activeIndex = 0;
-
+                if (mediaGridBar) {
+                    mediaGridBar.classList.toggle('hidden', mediaItems.length === 0);
+                    mediaGridBar.classList.toggle('flex', mediaItems.length > 0);
+                }
+                if (mediaCountLabel) {
+                    mediaCountLabel.textContent = `${mediaItems.length} media terpilih`;
+                }
                 if (previewGrid) {
                     previewGrid.innerHTML = '';
-                    previewGrid.classList.toggle('hidden', files.length === 0);
-                    previewGrid.classList.toggle('grid', files.length > 0);
+                    previewGrid.classList.toggle('hidden', mediaItems.length === 0);
+                    previewGrid.classList.toggle('grid', mediaItems.length > 0);
                 }
 
                 renderActiveStage();
 
                 if (previewGrid && mediaItems.length > 0) {
                     mediaItems.forEach((item, idx) => {
-                        const wrap = document.createElement('button');
-                        wrap.type = 'button';
+                        const wrap = document.createElement('div');
                         wrap.dataset.thumbIndex = String(idx);
-                        wrap.className = 'overflow-hidden rounded-control border border-line-200 bg-surface text-left transition hover:border-primary-400 focus:outline-none';
-                        wrap.addEventListener('click', () => {
+                        wrap.className = 'group relative overflow-hidden rounded-control border border-line-200 bg-surface text-left transition hover:border-primary-400';
+
+                        const selectBtn = document.createElement('button');
+                        selectBtn.type = 'button';
+                        selectBtn.className = 'block w-full text-left focus:outline-none';
+                        selectBtn.addEventListener('click', () => {
                             activeIndex = idx;
                             renderActiveStage();
                         });
@@ -776,23 +1244,140 @@
                         } else {
                             const img = document.createElement('img');
                             img.src = item.url;
-                            img.alt = item.file.name;
+                            img.alt = item.file?.name || item.name || 'Media';
                             img.className = 'h-full w-full object-cover';
                             box.appendChild(img);
                         }
 
                         const caption = document.createElement('p');
                         caption.className = 'truncate border-t border-line-100 px-2 py-1 text-[10px] text-soft-500';
-                        caption.textContent = mediaItems.length > 1 ? `Slide ${idx + 1} · ${item.file.name}` : item.file.name;
+                        const labelName = item.file?.name || item.name || '';
+                        caption.textContent = mediaItems.length > 1 ? `Slide ${idx + 1} · ${labelName}` : labelName;
 
-                        wrap.appendChild(box);
-                        wrap.appendChild(caption);
+                        selectBtn.appendChild(box);
+                        selectBtn.appendChild(caption);
+                        wrap.appendChild(selectBtn);
+
+                        // Tombol Ganti & Hapus di pojok kanan atas thumbnail
+                        const actions = document.createElement('div');
+                        actions.className = 'absolute right-1.5 top-1.5 z-10 flex items-center gap-1';
+
+                        const replaceBtn = document.createElement('button');
+                        replaceBtn.type = 'button';
+                        replaceBtn.title = 'Ganti media ini';
+                        replaceBtn.setAttribute('aria-label', `Ganti media slide ${idx + 1}`);
+                        replaceBtn.className = 'inline-flex h-6 w-6 items-center justify-center rounded-full bg-surface/95 text-navy-900 shadow-surface transition hover:bg-primary-700 hover:text-primary-foreground';
+                        replaceBtn.innerHTML = '<svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>';
+                        replaceBtn.addEventListener('click', (event) => {
+                            event.stopPropagation();
+                            if (!replaceSlideInput) return;
+                            replaceTargetIndex = idx;
+                            replaceSlideInput.accept = mediaInput?.accept || 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/x-msvideo';
+                            replaceSlideInput.click();
+                        });
+
+                        const deleteBtn = document.createElement('button');
+                        deleteBtn.type = 'button';
+                        deleteBtn.title = 'Hapus media ini';
+                        deleteBtn.setAttribute('aria-label', `Hapus media slide ${idx + 1}`);
+                        deleteBtn.className = 'inline-flex h-6 w-6 items-center justify-center rounded-full bg-surface/95 text-danger-700 shadow-surface transition hover:bg-danger-600 hover:text-white';
+                        deleteBtn.innerHTML = '<svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>';
+                        deleteBtn.addEventListener('click', (event) => {
+                            event.stopPropagation();
+                            removeSlideAt(idx);
+                        });
+
+                        actions.appendChild(replaceBtn);
+                        actions.appendChild(deleteBtn);
+                        wrap.appendChild(actions);
+
                         previewGrid.appendChild(wrap);
                     });
 
                     highlightActiveThumb();
                 }
+
+                syncVideoCropsPayload();
+                evaluateMediaCompatibility();
             };
+
+            const createMediaItemFromFile = (file) => ({
+                file,
+                url: URL.createObjectURL(file),
+                isImage: file.type.startsWith('image/'),
+                isVideo: file.type.startsWith('video/'),
+                zoom: 1,
+                panNormX: 0,
+                panNormY: 0,
+                natW: 0,
+                natH: 0,
+                duration: 0,
+                trimStart: 0,
+                trimEnd: null,
+                coverTime: 0,
+                customCoverFile: null,
+                customCoverUrl: null,
+                dirty: false,
+            });
+
+            const renderPreviews = () => {
+                if (!mediaInput) return;
+                mediaItems.forEach((m) => {
+                    if (m.url && !m.isExisting) URL.revokeObjectURL(m.url);
+                    if (m.customCoverUrl) URL.revokeObjectURL(m.customCoverUrl);
+                });
+                const files = Array.from(mediaInput.files || []).slice(0, 5);
+                mediaItems = files.map(createMediaItemFromFile);
+                activeIndex = 0;
+                if (videoCoverInputsWrap) videoCoverInputsWrap.innerHTML = '';
+                rebuildPreviewGrid();
+            };
+
+            addSlideInput?.addEventListener('change', () => {
+                const extraFiles = Array.from(addSlideInput.files || []);
+                if (!extraFiles.length) return;
+                const remaining = Math.max(0, 5 - mediaItems.length);
+                extraFiles.slice(0, remaining).forEach((file) => {
+                    mediaItems.push(createMediaItemFromFile(file));
+                });
+                addSlideInput.value = '';
+                syncMediaInputFiles();
+                activeIndex = Math.max(0, mediaItems.length - 1);
+                rebuildPreviewGrid();
+            });
+
+            replaceSlideInput?.addEventListener('change', () => {
+                const nextFile = replaceSlideInput.files?.[0];
+                if (!nextFile || replaceTargetIndex === null || !mediaItems[replaceTargetIndex]) {
+                    replaceSlideInput.value = '';
+                    replaceTargetIndex = null;
+                    return;
+                }
+                const oldItem = mediaItems[replaceTargetIndex];
+                if (oldItem.url && !oldItem.isExisting) URL.revokeObjectURL(oldItem.url);
+                if (oldItem.customCoverUrl) URL.revokeObjectURL(oldItem.customCoverUrl);
+
+                mediaItems[replaceTargetIndex] = createMediaItemFromFile(nextFile);
+                activeIndex = replaceTargetIndex;
+                replaceSlideInput.value = '';
+                replaceTargetIndex = null;
+                syncMediaInputFiles();
+                rebuildVideoCoverInputs();
+                rebuildPreviewGrid();
+            });
+
+            mediaClearAllBtn?.addEventListener('click', () => {
+                mediaItems.forEach((m) => {
+                    if (m.url && !m.isExisting) URL.revokeObjectURL(m.url);
+                    if (m.customCoverUrl) URL.revokeObjectURL(m.customCoverUrl);
+                });
+                mediaItems = [];
+                activeIndex = 0;
+                if (mediaInput) mediaInput.value = '';
+                syncMediaInputFiles();
+                rebuildVideoCoverInputs();
+                rebuildPreviewGrid();
+            });
 
             // Interaksi Drag (Pointer Events) pada Live Stage
             liveStage?.addEventListener('pointerdown', (event) => {
@@ -886,6 +1471,164 @@
                 applyActiveImageTransform();
             });
 
+            // Kontrol Framing, Trim Durasi, & Cover Khusus Video
+            videoZoomSlider?.addEventListener('input', () => {
+                const item = mediaItems[activeIndex];
+                if (!item || !item.isVideo) return;
+                item.zoom = Math.max(1, Math.min(2.5, parseFloat(videoZoomSlider.value) || 1));
+                applyActiveVideoTransform();
+            });
+
+            videoPanLeftBtn?.addEventListener('click', () => {
+                const item = mediaItems[activeIndex];
+                if (!item || !item.isVideo) return;
+                item.panNormX = Math.max(-0.4, (item.panNormX || 0) - 0.08);
+                applyActiveVideoTransform();
+            });
+
+            videoPanRightBtn?.addEventListener('click', () => {
+                const item = mediaItems[activeIndex];
+                if (!item || !item.isVideo) return;
+                item.panNormX = Math.min(0.4, (item.panNormX || 0) + 0.08);
+                applyActiveVideoTransform();
+            });
+
+            videoCropResetBtn?.addEventListener('click', () => {
+                const item = mediaItems[activeIndex];
+                if (!item || !item.isVideo) return;
+                item.zoom = 1;
+                item.panNormX = 0;
+                item.panNormY = 0;
+                applyActiveVideoTransform();
+            });
+
+            // Draggable Timeline Scrubber (handle kiri, handle kanan, atau geser rentang klip)
+            let trimDragMode = null; // 'start' | 'end' | 'window'
+            let trimDragOriginX = 0;
+            let trimDragOrigStart = 0;
+            let trimDragOrigEnd = 0;
+
+            trimTrack?.addEventListener('pointerdown', (event) => {
+                const item = mediaItems[activeIndex];
+                if (!item || !item.isVideo || !item.duration) return;
+
+                const handleEl = event.target.closest('[data-trim-handle]');
+                if (handleEl) {
+                    trimDragMode = handleEl.dataset.trimHandle;
+                } else if (event.target.closest('[data-trim-window]')) {
+                    trimDragMode = 'window';
+                } else {
+                    return;
+                }
+
+                trimDragOriginX = event.clientX;
+                trimDragOrigStart = Number(item.trimStart ?? 0);
+                trimDragOrigEnd = Number(item.trimEnd ?? item.duration);
+                trimTrack.setPointerCapture(event.pointerId);
+                if (activeVideoEl) activeVideoEl.pause();
+            });
+
+            trimTrack?.addEventListener('pointermove', (event) => {
+                if (!trimDragMode) return;
+                const item = mediaItems[activeIndex];
+                if (!item || !item.isVideo || !item.duration) return;
+
+                const rect = trimTrack.getBoundingClientRect();
+                if (rect.width <= 0) return;
+
+                const dur = Number(item.duration);
+                const bounds = getVideoDurationBounds();
+                const minClip = Math.min(bounds.min, dur);
+                const maxClip = Math.min(bounds.max, dur);
+                const deltaSec = ((event.clientX - trimDragOriginX) / rect.width) * dur;
+
+                if (trimDragMode === 'start') {
+                    const lowerBound = Math.max(0, trimDragOrigEnd - maxClip);
+                    const upperBound = Math.max(lowerBound, trimDragOrigEnd - minClip);
+                    const nextStart = Math.max(lowerBound, Math.min(upperBound, trimDragOrigStart + deltaSec));
+                    item.trimStart = Math.round(nextStart * 10) / 10;
+                    if (activeVideoEl) activeVideoEl.currentTime = item.trimStart;
+                } else if (trimDragMode === 'end') {
+                    const lowerBound = Math.min(dur, trimDragOrigStart + minClip);
+                    const upperBound = Math.min(dur, trimDragOrigStart + maxClip);
+                    const nextEnd = Math.min(upperBound, Math.max(lowerBound, trimDragOrigEnd + deltaSec));
+                    item.trimEnd = Math.round(nextEnd * 10) / 10;
+                    if (activeVideoEl) activeVideoEl.currentTime = item.trimEnd;
+                } else if (trimDragMode === 'window') {
+                    const span = Math.min(maxClip, trimDragOrigEnd - trimDragOrigStart);
+                    const nextStart = Math.max(0, Math.min(dur - span, trimDragOrigStart + deltaSec));
+                    item.trimStart = Math.round(nextStart * 10) / 10;
+                    item.trimEnd = Math.round((nextStart + span) * 10) / 10;
+                    if (activeVideoEl) activeVideoEl.currentTime = item.trimStart;
+                }
+
+                updateVideoControlsUI();
+                evaluateMediaCompatibility();
+            });
+
+            const stopTrimDrag = (event) => {
+                if (!trimDragMode) return;
+                trimDragMode = null;
+                if (event?.pointerId !== undefined && trimTrack?.hasPointerCapture(event.pointerId)) {
+                    trimTrack.releasePointerCapture(event.pointerId);
+                }
+            };
+
+            trimTrack?.addEventListener('pointerup', stopTrimDrag);
+            trimTrack?.addEventListener('pointercancel', stopTrimDrag);
+
+            videoCoverSlider?.addEventListener('input', () => {
+                const item = mediaItems[activeIndex];
+                if (!item || !item.isVideo) return;
+                item.coverTime = Math.max(0, parseFloat(videoCoverSlider.value) || 0);
+                if (activeVideoEl) {
+                    activeVideoEl.pause();
+                    activeVideoEl.currentTime = item.coverTime;
+                }
+                if (videoCoverTimeLabel && !item.customCoverUrl) {
+                    videoCoverTimeLabel.textContent = `Frame ${item.coverTime.toFixed(1)} dtk`;
+                }
+                syncVideoCropsPayload();
+            });
+
+            videoCoverPicker?.addEventListener('change', () => {
+                const item = mediaItems[activeIndex];
+                const coverFile = videoCoverPicker.files?.[0];
+                if (!item || !item.isVideo || !coverFile || !videoCoverInputsWrap) return;
+
+                if (item.customCoverUrl) URL.revokeObjectURL(item.customCoverUrl);
+                item.customCoverFile = coverFile;
+                item.customCoverUrl = URL.createObjectURL(coverFile);
+
+                const existingInput = videoCoverInputsWrap.querySelector(`[data-cover-input-index="${activeIndex}"]`);
+                if (existingInput) existingInput.remove();
+
+                if (typeof DataTransfer !== 'undefined') {
+                    const input = document.createElement('input');
+                    input.type = 'file';
+                    input.name = `video_covers[${activeIndex}]`;
+                    input.dataset.coverInputIndex = String(activeIndex);
+                    const dt = new DataTransfer();
+                    dt.items.add(coverFile);
+                    input.files = dt.files;
+                    videoCoverInputsWrap.appendChild(input);
+                }
+
+                videoCoverPicker.value = '';
+                updateVideoControlsUI();
+            });
+
+            videoCoverClearBtn?.addEventListener('click', () => {
+                const item = mediaItems[activeIndex];
+                if (!item || !item.isVideo) return;
+                if (item.customCoverUrl) URL.revokeObjectURL(item.customCoverUrl);
+                item.customCoverFile = null;
+                item.customCoverUrl = null;
+                videoCoverInputsWrap?.querySelector(`[data-cover-input-index="${activeIndex}"]`)?.remove();
+                updateVideoControlsUI();
+                drawVideoCoverFrame();
+            });
+
             // Simpan tombol submit_action yang diklik agar tidak hilang saat programmatic submit
             form.querySelectorAll('button[type="submit"][name="submit_action"]').forEach((btn) => {
                 btn.addEventListener('click', () => {
@@ -944,6 +1687,7 @@
             });
 
             form.addEventListener('submit', async (event) => {
+                syncVideoCropsPayload();
                 const hasImages = mediaItems.some((item) => item.isImage && !item.isExisting && item.file);
                 if (!hasImages || isExporting || !mediaInput || typeof DataTransfer === 'undefined') {
                     return;

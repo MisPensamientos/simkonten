@@ -12,12 +12,6 @@
 @endphp
 
 <div class="space-y-5">
-
-    {{-- Flash Notifications --}}
-    @if (session('success')) <x-ui.alert tone="success">{{ session('success') }}</x-ui.alert> @endif
-    @if (session('error')) <x-ui.alert tone="danger">{{ session('error') }}</x-ui.alert> @endif
-    @if ($errors->any()) <x-ui.alert tone="danger">{{ $errors->first() }}</x-ui.alert> @endif
-
     {{-- 1. Header Section: Title, Status, Primary Actions --}}
     <section class="border-b border-line-100 pb-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div class="min-w-0 flex-1">
@@ -39,11 +33,22 @@
             </p>
         </div>
 
-        {{-- Action Buttons (Header hanya untuk navigasi & edit; semua aksi status/jadwal/publikasi terpusat di Action Dock) --}}
+        {{-- Action Buttons (Header hanya untuk navigasi, edit & hapus; semua aksi status/jadwal/publikasi terpusat di Action Dock) --}}
         <div class="flex flex-wrap items-center gap-2 shrink-0 lg:justify-end">
             @if ($canEdit)
                 <a href="{{ route($prefix . '.contents.edit', $content) }}" class="inline-flex items-center justify-center rounded-control border border-line-200 bg-surface min-h-9 px-3 text-[13px] font-medium text-navy-900 hover:bg-canvas-100 transition">Edit</a>
             @endif
+
+            @can('delete', $content)
+                <button
+                    type="button"
+                    onclick="document.getElementById('detail-delete-modal').showModal()"
+                    class="inline-flex items-center justify-center gap-1.5 rounded-control border border-danger-200 bg-surface min-h-9 px-3 text-[13px] font-medium text-danger-700 hover:bg-danger-50 transition"
+                >
+                    <x-heroicon-o-trash class="size-4" aria-hidden="true" />
+                    Hapus
+                </button>
+            @endcan
 
             <a
                 href="{{ route($prefix . '.contents.index') }}"
@@ -265,13 +270,30 @@
                 @endif
             </div>
 
-            {{-- 3. Publikasi Platform & Metrik --}}
-            <div class="rounded-surface border border-line-100 bg-surface p-5 space-y-6">
-                <div class="flex items-center justify-between border-b border-line-100 pb-3">
+            {{-- 3. Publikasi Platform & Metrik (Ringkas + Auto-Refresh Status Job) --}}
+            @php
+                $hasActivePublicationJob = $content->publications->contains(
+                    fn ($pub) => in_array($pub->status, ['pending', 'processing'], true)
+                );
+            @endphp
+            <div
+                data-publication-poller
+                data-status-url="{{ route('admin.contents.publications.status', $content) }}"
+                data-active-job="{{ $hasActivePublicationJob ? '1' : '0' }}"
+                class="rounded-surface border border-line-100 bg-surface p-5 space-y-5"
+            >
+                <div class="flex items-center justify-between gap-2 border-b border-line-100 pb-3">
                     <div>
-                        <h2 class="text-[14px] font-semibold text-navy-900">Publikasi &amp; metrik</h2>
-                        <p class="text-xs text-soft-500 mt-0.5">Pantau status publikasi dan snapshot performa rilis Instagram</p>
+                        <h2 class="text-[14px] font-semibold text-navy-900">Status publikasi &amp; performa</h2>
+                        <p class="mt-0.5 text-xs text-soft-500">Status publikasi diperbarui otomatis tanpa refresh halaman.</p>
                     </div>
+                    <span
+                        data-poller-indicator
+                        @class(['inline-flex items-center gap-1.5 rounded-pill bg-primary-50 px-2.5 py-1 text-[11px] font-medium text-primary-800', 'hidden' => ! $hasActivePublicationJob])
+                    >
+                        <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-primary-700" aria-hidden="true"></span>
+                        Memantau proses...
+                    </span>
                 </div>
 
                 @forelse ($content->publications as $pubIndex => $publication)
@@ -280,49 +302,41 @@
                         $modalId = 'metric-modal-' . $publication->id;
                     @endphp
 
-                    <div class="rounded-control border border-line-200 bg-canvas-100/50 p-5 space-y-4">
-                        {{-- Publication Header --}}
+                    <div data-publication-card="{{ $publication->id }}" class="rounded-control border border-line-200 bg-canvas-100/50 p-4 space-y-4">
+                        {{-- Publication Header (Ringkas tanpa label teknis) --}}
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line-200 pb-3">
                             <div class="flex flex-wrap items-center gap-2.5">
-                                <x-ui.badge tone="primary">{{ $publication->platform?->name ?? 'Platform' }}</x-ui.badge>
+                                <span data-pub-badge>
+                                    @if ($publication->status === 'published')
+                                        <x-ui.badge tone="success">Tayang di Instagram</x-ui.badge>
+                                    @elseif ($publication->status === 'processing')
+                                        <x-ui.badge tone="primary">Sedang menerbitkan...</x-ui.badge>
+                                    @elseif ($publication->status === 'pending')
+                                        <x-ui.badge tone="warning">Menunggu antrean tayang</x-ui.badge>
+                                    @elseif ($publication->status === 'failed')
+                                        <x-ui.badge tone="danger">Gagal tayang</x-ui.badge>
+                                    @else
+                                        <x-ui.badge tone="neutral">Terjadwal</x-ui.badge>
+                                    @endif
+                                </span>
 
-                                {{-- Status Badge (tokenized) --}}
-                                @if ($publication->status === 'published')
-                                    <x-ui.badge tone="success">Terbit</x-ui.badge>
-                                @elseif ($publication->status === 'processing')
-                                    <x-ui.badge tone="primary">Sedang mempublikasikan</x-ui.badge>
-                                @elseif ($publication->status === 'pending')
-                                    <x-ui.badge tone="warning">Menunggu antrean</x-ui.badge>
-                                @elseif ($publication->status === 'failed')
-                                    <x-ui.badge tone="danger">Gagal</x-ui.badge>
-                                @else
-                                    <x-ui.badge tone="neutral">Draf</x-ui.badge>
-                                @endif
-
-                                @if ($publication->published_at)
-                                    <span class="text-xs text-structural-500">
-                                        Rilis: <strong class="text-structural-700">{{ \App\Services\TimezoneService::formatHumanWita($publication->published_at) }}</strong>
-                                    </span>
-                                @endif
-
-                                @if ($publication->published_via === 'composio')
-                                    <span class="inline-flex items-center rounded bg-structural-100 px-1.5 py-0.5 text-[10px] font-medium text-structural-600" title="Diterbitkan otomatis via Composio">
-                                        via Composio
-                                    </span>
-                                @endif
+                                <span data-pub-time class="text-xs text-soft-500 {{ $publication->published_at ? '' : 'hidden' }}">
+                                    @if ($publication->published_at)
+                                        Rilis <strong class="font-medium text-navy-900">{{ \App\Services\TimezoneService::formatHumanWita($publication->published_at) }}</strong>
+                                    @endif
+                                </span>
                             </div>
 
                             <div class="flex flex-wrap items-center gap-2">
-                                @if ($publication->publication_url)
-                                    <a
-                                        href="{{ $publication->publication_url }}"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        class="inline-flex items-center gap-1 text-xs font-semibold text-primary-700 hover:text-primary-800 hover:underline"
-                                    >
-                                        Buka URL Publikasi ↗
-                                    </a>
-                                @endif
+                                <a
+                                    data-pub-url
+                                    href="{{ $publication->publication_url ?: '#' }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="{{ $publication->publication_url ? 'inline-flex' : 'hidden' }} items-center gap-1 text-xs font-semibold text-primary-700 hover:text-primary-800 hover:underline"
+                                >
+                                    Buka di Instagram ↗
+                                </a>
 
                                 {{-- Aksi Retry khusus bila publikasi gagal --}}
                                 @if ($publication->status === 'failed' && strtolower($publication->platform?->slug ?? $publication->platform?->name ?? '') === 'instagram' && $canPublish)
@@ -333,7 +347,7 @@
                                             type="submit"
                                             class="inline-flex items-center rounded-control bg-primary-700 px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-surface hover:bg-primary-800 transition"
                                         >
-                                            Coba Publikasikan Ulang
+                                            Coba terbitkan ulang
                                         </button>
                                     </form>
                                 @endif
@@ -351,15 +365,10 @@
                         </div>
 
                         {{-- Tampilan Error jika Gagal --}}
-                        @if ($publication->status === 'failed' && $publication->last_error)
-                            <div class="rounded-control border border-danger-200 bg-danger-50 p-3 text-xs text-danger-800">
-                                <p class="font-semibold flex items-center gap-1.5">
-                                    <svg class="h-4 w-4 shrink-0 text-danger-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
-                                    Terjadi kesalahan saat publikasi:
-                                </p>
-                                <p class="mt-1 font-mono text-[11px] text-danger-700 break-all">{{ $publication->last_error }}</p>
-                            </div>
-                        @endif
+                        <div data-pub-error class="{{ $publication->status === 'failed' && $publication->last_error ? '' : 'hidden' }} rounded-control border border-danger-200 bg-danger-50 p-3 text-xs text-danger-800">
+                            <p class="font-semibold">Publikasi gagal:</p>
+                            <p data-pub-error-text class="mt-1 text-[11px] text-danger-700 break-all">{{ $publication->last_error }}</p>
+                        </div>
 
                         {{-- Latest Snapshot Metrics --}}
                         @if ($latestSnapshot)
@@ -436,7 +445,7 @@
 
                     {{-- Modal Perbarui Metrik for this publication (khusus admin) --}}
                     @if ($isAdmin)
-                    <dialog id="{{ $modalId }}" class="rounded-surface p-0 backdrop:bg-strong/60 w-full max-w-lg shadow-xl border border-structural-200">
+                    <dialog id="{{ $modalId }}" class="m-auto rounded-surface p-0 backdrop:bg-strong/60 w-full max-w-lg shadow-xl border border-structural-200">
                         <div class="bg-surface p-6 space-y-4">
                             <div class="flex items-center justify-between border-b border-structural-100 pb-3">
                                 <h3 class="text-base font-bold text-structural-900">
@@ -490,118 +499,12 @@
                 @endforelse
             </div>
 
-            {{-- 4. File & Materi (Compact Summary + Version History) --}}
-            <div class="rounded-surface border border-line-100 bg-surface p-5 space-y-4">
-                <div class="flex items-center justify-between border-b border-structural-100 pb-3">
-                    <div>
-                        <h2 class="text-[14px] font-semibold text-navy-900">Materi &amp; berkas</h2>
-                        <p class="text-xs text-structural-500 mt-0.5">Kelola berkas materi dan pelacakan versi</p>
-                    </div>
-
-                    @if ($canEdit)
-                        <button type="button" onclick="document.getElementById('upload-file-modal').showModal()" class="inline-flex items-center rounded-control border border-structural-300 bg-surface px-3 py-1.5 text-xs font-semibold text-structural-700 hover:bg-structural-50 transition">+ Unggah File Baru</button>
-                    @endif
-                </div>
-
-                @if ($latestFile)
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-control border border-primary-200 bg-primary-50/50 p-4">
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-2">
-                                <span class="inline-flex items-center rounded-md bg-primary-100 px-2.5 py-0.5 text-xs font-bold text-primary-700">
-                                    Versi Terbaru · v{{ $latestFile->version }}
-                                </span>
-                                <span class="text-xs text-structural-500">
-                                    ({{ number_format($latestFile->file_size / 1024, 1) }} KB)
-                                </span>
-                            </div>
-                            <p class="mt-1 truncate text-sm font-bold text-structural-900">{{ $latestFile->file_name }}</p>
-                            <p class="mt-0.5 text-xs text-structural-500">
-                                Diunggah {{ \App\Services\TimezoneService::formatHumanWita($latestFile->uploaded_at) ?? '-' }} oleh {{ $latestFile->uploader?->name ?? 'Admin' }}
-                            </p>
-                        </div>
-
-                        <div class="flex items-center gap-2 shrink-0">
-                            <a
-                                href="{{ route($prefix . '.contents.files.download', [$content, $latestFile]) }}"
-                                class="inline-flex items-center justify-center gap-1.5 rounded-control bg-primary-700 px-4 py-2 text-xs font-semibold text-primary-foreground shadow-surface hover:bg-primary-800 transition"
-                            >
-                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
-                                Unduh Berkas
-                            </a>
-                            @can('deleteFile', $content)
-                                <form method="POST" action="{{ route($prefix . '.contents.files.destroy', [$content, $latestFile]) }}" onsubmit="return confirm('Apakah Anda yakin ingin menghapus berkas materi versi {{ $latestFile->version }} ini? File yang dihapus tidak dapat dipulihkan.');" class="inline">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="inline-flex items-center justify-center gap-1 rounded-control border border-danger-300 bg-surface px-3 py-2 text-xs font-semibold text-danger-700 hover:bg-danger-50 transition" title="Hapus Berkas">
-                                        Hapus
-                                    </button>
-                                </form>
-                            @endcan
-                        </div>
-                    </div>
-
-                    {{-- Progressive Disclosure: File History Accordion --}}
-                    @if ($content->files->count() > 1)
-                        <details class="group rounded-control border border-structural-200 bg-surface p-3.5">
-                            <summary class="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-structural-700 hover:text-primary-700">
-                                <span>Lihat Riwayat Versi File ({{ $content->files->count() }} versi)</span>
-                                <span class="text-primary-700 group-open:hidden">Tampilkan ↓</span>
-                                <span class="hidden text-primary-700 group-open:inline">Sembunyikan ↑</span>
-                            </summary>
-                            <div class="mt-3 overflow-x-auto border-t border-structural-100 pt-3">
-                                <table class="w-full text-left text-xs text-structural-700">
-                                    <thead class="bg-structural-50 text-[11px] font-semibold uppercase tracking-wider text-structural-500">
-                                        <tr>
-                                            <th class="px-3 py-2">Versi</th>
-                                            <th class="px-3 py-2">Nama Berkas</th>
-                                            <th class="px-3 py-2">Pengunggah</th>
-                                            <th class="px-3 py-2">Waktu Unggah</th>
-                                            <th class="px-3 py-2 text-right">Aksi</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-structural-100">
-                                        @foreach ($content->files->sortByDesc('version') as $fileItem)
-                                            <tr>
-                                                <td class="px-3 py-2 font-bold text-structural-900">v{{ $fileItem->version }}</td>
-                                                <td class="px-3 py-2 truncate max-w-xs">{{ $fileItem->file_name }}</td>
-                                                <td class="px-3 py-2 text-structural-600">{{ $fileItem->uploader?->name ?? '-' }}</td>
-                                                <td class="px-3 py-2 text-structural-500">{{ \App\Services\TimezoneService::formatHumanWita($fileItem->uploaded_at) ?? '-' }}</td>
-                                                <td class="px-3 py-2 text-right">
-                                                    <div class="flex items-center justify-end gap-2.5">
-                                                        <a href="{{ route($prefix . '.contents.files.download', [$content, $fileItem]) }}" class="font-semibold text-primary-700 hover:underline">Unduh</a>
-                                                        @can('deleteFile', $content)
-                                                            <form method="POST" action="{{ route($prefix . '.contents.files.destroy', [$content, $fileItem]) }}" onsubmit="return confirm('Apakah Anda yakin ingin menghapus berkas materi versi {{ $fileItem->version }} ini? File yang dihapus tidak dapat dipulihkan.');" class="inline">
-                                                                @csrf
-                                                                @method('DELETE')
-                                                                <button type="submit" class="font-semibold text-danger-600 hover:underline">Hapus</button>
-                                                            </form>
-                                                        @endcan
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        </details>
-                    @endif
-                @else
-                    <div class="rounded-control border border-dashed border-structural-300 p-6 text-center">
-                        <p class="text-xs font-medium text-structural-600">Belum ada berkas materi yang diunggah.</p>
-                        @if ($canEdit)
-                            <button type="button" onclick="document.getElementById('upload-file-modal').showModal()" class="mt-2 inline-flex items-center rounded-control bg-strong px-3 py-1.5 text-xs font-semibold text-sidebar-foreground hover:bg-strong-hover transition">Unggah Materi Pertama</button>
-                        @endif
-                    </div>
-                @endif
-            </div>
-
         </div>
     </div>
 
-    {{-- Interactive Modal: PUBLIKASIKAN KONTEN --}}
     {{-- Interactive Modal: ATUR JADWAL --}}
     @if ($isAdmin)
-    <dialog id="schedule-modal" class="rounded-surface p-0 backdrop:bg-strong/60 w-full max-w-lg shadow-xl border border-structural-200">
+    <dialog id="schedule-modal" class="m-auto rounded-surface p-0 backdrop:bg-strong/60 w-full max-w-lg shadow-xl border border-structural-200">
         <div class="bg-surface p-6 space-y-4">
             <div class="flex items-center justify-between border-b border-structural-100 pb-3">
                 <h3 class="text-base font-bold text-structural-900">Atur Jadwal Penayangan</h3>
@@ -611,69 +514,134 @@
             <form method="POST" action="{{ route('admin.contents.schedules.store', $content) }}" class="space-y-4">
                 @csrf
                 <div>
-                    <label for="modal_new_scheduled_at" class="block text-xs font-semibold uppercase tracking-wider text-structural-700">
-                        Waktu Rilis Baru <span class="text-danger-700">*</span>
+                    <label for="modal_new_scheduled_at" class="block text-xs font-semibold text-navy-800">
+                        Tanggal &amp; jam tayang (WITA) <span class="text-danger-700">*</span>
                     </label>
-                    <input type="datetime-local" id="modal_new_scheduled_at" name="new_scheduled_at" value="{{ old('new_scheduled_at', \App\Services\TimezoneService::formatForDateTimeLocal($content->scheduled_at)) }}" required class="mt-1 block w-full rounded-control border border-structural-300 bg-surface px-3 py-2 text-sm text-structural-900 focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600">
+                    <input type="datetime-local" id="modal_new_scheduled_at" name="new_scheduled_at" value="{{ old('new_scheduled_at', \App\Services\TimezoneService::formatForDateTimeLocal($content->scheduled_at)) }}" required class="mt-1.5 block h-10 w-full rounded-control border border-line-200 bg-canvas-50 px-3 text-sm text-navy-900 focus:border-primary-700 focus:bg-surface">
                 </div>
+
+                @if ($instagramAccounts->count() > 1)
+                    <div>
+                        <label for="modal_schedule_instagram_account_id" class="block text-xs font-semibold text-navy-800">
+                            Akun Instagram tujuan
+                        </label>
+                        <select id="modal_schedule_instagram_account_id" name="instagram_account_id" class="mt-1.5 block h-10 w-full rounded-control border border-line-200 bg-canvas-50 px-3 text-sm text-navy-900 focus:border-primary-700 focus:bg-surface">
+                            <option value="">Akun utama yang terhubung</option>
+                            @foreach ($instagramAccounts as $account)
+                                <option value="{{ $account->id }}">{{ '@'.ltrim((string) $account->username, '@') }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                @elseif ($instagramAccounts->count() === 1)
+                    <input type="hidden" name="instagram_account_id" value="{{ $instagramAccounts->first()->id }}">
+                @endif
 
                 <div>
-                    <label for="modal_schedule_instagram_account_id" class="block text-xs font-semibold uppercase tracking-wider text-structural-700">
-                        Akun Instagram Auto-Publish (Opsional)
+                    <label for="modal_reason" class="block text-xs font-semibold text-navy-800">
+                        Catatan jadwal @if ($content->scheduled_at) <span class="text-danger-700">*</span> @else <span class="font-normal text-soft-500">(opsional)</span> @endif
                     </label>
-                    <select id="modal_schedule_instagram_account_id" name="instagram_account_id" class="mt-1 block w-full rounded-control border border-structural-300 bg-surface px-3 py-2 text-sm text-structural-900 focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600">
-                        <option value="">-- Gunakan akun default Composio --</option>
-                        @foreach ($instagramAccounts as $account)
-                            <option value="{{ $account->id }}">{{ '@'.ltrim((string) $account->username, '@') }}</option>
-                        @endforeach
-                    </select>
+                    <textarea id="modal_reason" name="reason" rows="2" @if ($content->scheduled_at) required @endif placeholder="Contoh: Tayang jam makan siang WITA" class="mt-1.5 block w-full rounded-control border border-line-200 bg-canvas-50 px-3 py-2 text-sm text-navy-900 focus:border-primary-700 focus:bg-surface"></textarea>
                 </div>
 
-                <div>
-                    <label for="modal_reason" class="block text-xs font-semibold uppercase tracking-wider text-structural-700">
-                        Alasan Perubahan Jadwal <span class="text-danger-700">*</span>
-                    </label>
-                    <textarea id="modal_reason" name="reason" rows="3" required placeholder="Contoh: Menyesuaikan momentum peringatan hari nasional..." class="mt-1 block w-full rounded-control border border-structural-300 bg-surface px-3 py-2 text-sm text-structural-900 focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600"></textarea>
-                </div>
-
-                <div class="flex items-center justify-end gap-3 pt-3 border-t border-structural-100">
-                    <button type="button" onclick="document.getElementById('schedule-modal').close()" class="rounded-control border border-structural-200 px-4 py-2 text-xs font-medium text-structural-700 hover:bg-structural-50">Batal</button>
-                    <button type="submit" class="rounded-control bg-primary-700 px-5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-800">Simpan Perubahan Jadwal</button>
+                <div class="flex items-center justify-end gap-2.5 border-t border-line-100 pt-3">
+                    <button type="button" onclick="document.getElementById('schedule-modal').close()" class="rounded-control border border-line-200 px-4 py-2 text-xs font-medium text-navy-900 hover:bg-canvas-100">Batal</button>
+                    <button type="submit" class="rounded-control bg-primary-700 px-5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-800">Simpan jadwal</button>
                 </div>
             </form>
         </div>
     </dialog>
     @endif
 
-    {{-- Interactive Modal: UNGGAH BERKAS MATERI BARU --}}
-    @if ($canEdit)
-    <dialog id="upload-file-modal" class="rounded-surface p-0 backdrop:bg-strong/60 w-full max-w-lg shadow-xl border border-structural-200">
-        <div class="bg-surface p-6 space-y-4">
-            <div class="flex items-center justify-between border-b border-structural-100 pb-3">
-                <h3 class="text-base font-bold text-structural-900">Unggah Berkas / Versi Materi Baru</h3>
-                <button type="button" onclick="document.getElementById('upload-file-modal').close()" class="text-structural-400 hover:text-structural-700 text-lg font-bold">✕</button>
+    @can('delete', $content)
+    <dialog id="detail-delete-modal" class="m-auto w-full max-w-md rounded-surface border border-line-200 p-0 shadow-xl backdrop:bg-strong/60">
+        <div class="space-y-4 bg-surface p-6">
+            <div class="flex items-center justify-between border-b border-line-100 pb-3">
+                <h3 class="text-[15px] font-semibold text-navy-900">Hapus konten ini?</h3>
+                <button type="button" onclick="document.getElementById('detail-delete-modal').close()" class="text-lg font-bold text-soft-400 hover:text-navy-900">✕</button>
             </div>
-            <p class="text-xs text-structural-500">
-                Pilih berkas desain, infografis, dokumen, atau video materi. Versi akan otomatis bertambah jika berkas telah ada sebelumnya.
+            <p class="text-[13px] leading-relaxed text-soft-500">
+                Konten <strong>{{ $content->title }}</strong> beserta berkas media lokalnya akan dihapus permanen dan tidak dapat dipulihkan.
             </p>
-
-            <form method="POST" action="{{ route('admin.contents.files.store', $content) }}" enctype="multipart/form-data" class="space-y-4">
+            <form method="POST" action="{{ route($prefix . '.contents.destroy', $content) }}" class="flex items-center justify-end gap-2.5 border-t border-line-100 pt-3">
                 @csrf
-                <div>
-                    <label for="modal_file" class="block text-xs font-semibold uppercase tracking-wider text-structural-700">
-                        Pilih Berkas <span class="text-danger-700">*</span>
-                    </label>
-                    <input type="file" id="modal_file" name="file" required class="mt-1 block w-full rounded-control border border-structural-300 p-2 text-sm focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600">
-                    <p class="mt-1 text-[11px] text-structural-400">Mendukung file gambar (JPG, PNG), dokumen (PDF, DOCX), dan video.</p>
-                </div>
-
-                <div class="flex items-center justify-end gap-3 pt-3 border-t border-structural-100">
-                    <button type="button" onclick="document.getElementById('upload-file-modal').close()" class="rounded-control border border-structural-200 px-4 py-2 text-xs font-medium text-structural-700 hover:bg-structural-50">Batal</button>
-                    <button type="submit" class="rounded-control bg-primary-700 px-5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-800">Unggah Berkas</button>
-                </div>
+                @method('DELETE')
+                <button type="button" onclick="document.getElementById('detail-delete-modal').close()" class="rounded-control border border-line-200 px-4 py-2 text-xs font-medium text-navy-900 hover:bg-canvas-100">Batal</button>
+                <button type="submit" class="rounded-control bg-danger-600 px-4 py-2 text-xs font-semibold text-white hover:bg-danger-700">Ya, hapus</button>
             </form>
         </div>
     </dialog>
-    @endif
+    @endcan
 
 </div>
+
+@once
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const poller = document.querySelector('[data-publication-poller]');
+            if (!poller || poller.dataset.activeJob !== '1') return;
+
+            const statusUrl = poller.dataset.statusUrl;
+            const indicator = poller.querySelector('[data-poller-indicator]');
+            if (!statusUrl) return;
+
+            const badgeHtml = (status) => {
+                if (status === 'published') return '<span class="inline-flex items-center rounded-control bg-success-100 px-2 py-0.5 text-xs font-semibold text-success-700">Tayang di Instagram</span>';
+                if (status === 'processing') return '<span class="inline-flex items-center rounded-control bg-primary-100 px-2 py-0.5 text-xs font-semibold text-primary-800">Sedang menerbitkan...</span>';
+                if (status === 'pending') return '<span class="inline-flex items-center rounded-control bg-warning-100 px-2 py-0.5 text-xs font-semibold text-warning-700">Menunggu antrean tayang</span>';
+                if (status === 'failed') return '<span class="inline-flex items-center rounded-control bg-danger-100 px-2 py-0.5 text-xs font-semibold text-danger-700">Gagal tayang</span>';
+                return '<span class="inline-flex items-center rounded-control bg-canvas-200 px-2 py-0.5 text-xs font-semibold text-soft-600">Terjadwal</span>';
+            };
+
+            let timer = null;
+            const poll = async () => {
+                if (document.hidden) return;
+                try {
+                    const res = await fetch(statusUrl, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                    if (!res.ok) return;
+                    const data = await res.json();
+
+                    (data.publications || []).forEach((pub) => {
+                        const card = poller.querySelector(`[data-publication-card="${pub.id}"]`);
+                        if (!card) return;
+
+                        const badge = card.querySelector('[data-pub-badge]');
+                        if (badge) badge.innerHTML = badgeHtml(pub.status);
+
+                        const timeEl = card.querySelector('[data-pub-time]');
+                        if (timeEl && pub.published_at_human) {
+                            timeEl.innerHTML = `Rilis <strong class="font-medium text-navy-900">${pub.published_at_human}</strong>`;
+                            timeEl.classList.remove('hidden');
+                        }
+
+                        const urlEl = card.querySelector('[data-pub-url]');
+                        if (urlEl && pub.publication_url) {
+                            urlEl.href = pub.publication_url;
+                            urlEl.classList.remove('hidden');
+                            urlEl.classList.add('inline-flex');
+                        }
+
+                        const errBox = card.querySelector('[data-pub-error]');
+                        const errText = card.querySelector('[data-pub-error-text]');
+                        if (errBox && errText) {
+                            const hasErr = pub.status === 'failed' && Boolean(pub.last_error);
+                            errBox.classList.toggle('hidden', !hasErr);
+                            if (hasErr) errText.textContent = pub.last_error;
+                        }
+                    });
+
+                    if (!data.has_active_job) {
+                        indicator?.classList.add('hidden');
+                        if (timer) window.clearInterval(timer);
+                    }
+                } catch (_) {
+                    // Abaikan gangguan jaringan sementara
+                }
+            };
+
+            timer = window.setInterval(poll, 3000);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden && poller.dataset.activeJob === '1') poll();
+            });
+        });
+    </script>
+@endonce

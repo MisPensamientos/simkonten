@@ -188,6 +188,10 @@
         @apply font-medium;
     }
 
+    dialog {
+        margin: auto;
+    }
+
     :where(input, select, textarea, button):focus-visible {
         @apply outline-none ring-2 ring-primary-800/60 ring-offset-2 ring-offset-canvas-100;
     }
@@ -303,18 +307,199 @@
     }
 }
 
+@page {
+    size: A4 portrait;
+    margin: 18mm 16mm 18mm 16mm;
+
+    @top-left { content: ""; }
+    @top-center { content: ""; }
+    @top-right { content: ""; }
+    @bottom-left { content: ""; }
+    @bottom-center { content: ""; }
+    @bottom-right { content: ""; }
+}
+
 @media print {
     #application-sidebar,
     header,
+    [data-toast-stack],
     [data-print-hide] {
         display: none !important;
     }
 
+    *,
+    *::before,
+    *::after {
+        font-family: 'Calibri', 'Carlito', 'Segoe UI', Arial, sans-serif !important;
+        color: #000000 !important;
+        background-color: transparent !important;
+        background-image: none !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+        border-radius: 0 !important;
+    }
+
+    html,
     body {
         background: #ffffff !important;
+        font-size: 10.5pt !important;
+        line-height: 1.35 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    main > div {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    /* Hilangkan bingkai kartu pembungkus tabel/panel agar tidak muncul kotak ekstra di atas header */
+    main [class*="rounded-"],
+    main [class*="overflow-x-auto"],
+    main [class*="overflow-hidden"] {
+        border: none !important;
+        overflow: visible !important;
+    }
+
+    a {
+        text-decoration: none !important;
     }
 
     [data-print-only] {
         display: block !important;
+    }
+
+    /* Kop Laporan Resmi */
+    .print-report-kop {
+        text-align: center !important;
+        border-bottom: 2.25pt double #000000 !important;
+        padding-bottom: 10px !important;
+        margin-bottom: 14px !important;
+    }
+
+    .print-report-kop-org {
+        font-size: 12pt !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.04em !important;
+        text-transform: uppercase !important;
+        margin: 0 !important;
+    }
+
+    .print-report-kop-sub {
+        font-size: 9.5pt !important;
+        margin: 2px 0 0 0 !important;
+    }
+
+    .print-report-title {
+        text-align: center !important;
+        font-size: 12.5pt !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.03em !important;
+        margin: 0 0 10px 0 !important;
+    }
+
+    .print-report-meta {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        margin-bottom: 14px !important;
+        font-size: 9.5pt !important;
+    }
+
+    .print-report-meta td {
+        border: none !important;
+        padding: 2px 4px !important;
+        vertical-align: top !important;
+    }
+
+    /* Tabel Laporan Formal Hitam-Putih dengan ketebalan garis 100% seragam */
+    table:not(.print-report-meta) {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        border-spacing: 0 !important;
+        font-size: 9.5pt !important;
+        margin-top: 0 !important;
+        border: 0.75pt solid #000000 !important;
+    }
+
+    table:not(.print-report-meta) thead {
+        display: table-header-group !important;
+        border: none !important;
+    }
+
+    table:not(.print-report-meta) tbody,
+    table:not(.print-report-meta) tfoot,
+    table:not(.print-report-meta) tr {
+        border: none !important;
+    }
+
+    table:not(.print-report-meta) tr {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    table:not(.print-report-meta) th {
+        border: 0.75pt solid #000000 !important;
+        padding: 6px 7px !important;
+        font-weight: 700 !important;
+        font-size: 9pt !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.02em !important;
+        background-color: #f2f2f2 !important;
+        vertical-align: middle !important;
+    }
+
+    table:not(.print-report-meta) td {
+        border: 0.75pt solid #000000 !important;
+        padding: 5px 7px !important;
+        vertical-align: top !important;
+        word-break: break-word !important;
+    }
+
+    table span[class*="rounded-"] {
+        border: none !important;
+        padding: 0 !important;
+        font-weight: 600 !important;
+        font-size: 9pt !important;
+    }
+
+    /* KPI ringkasan pada laporan performa */
+    .print-kpi-grid {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        margin-bottom: 12px !important;
+    }
+
+    .print-kpi-grid > div {
+        border: 0.75pt solid #000000 !important;
+        padding: 8px 10px !important;
+    }
+
+    /* Blok Tanda Tangan / Pengesahan Resmi */
+    .print-report-signature {
+        margin-top: 26px !important;
+        display: flex !important;
+        justify-content: flex-end !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    .print-report-signature-box {
+        width: 220px !important;
+        text-align: center !important;
+        font-size: 10pt !important;
+    }
+
+    .print-report-signature-space {
+        height: 58px !important;
+    }
+
+    .print-report-signature-name {
+        font-weight: 700 !important;
+        text-decoration: underline !important;
     }
 }

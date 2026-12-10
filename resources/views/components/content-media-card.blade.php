@@ -15,12 +15,12 @@
         : collect($latestFile ? [$latestFile] : []);
     $hasCarouselControls = $isCarousel && $carouselFiles->count() > 1;
     $canEdit = in_array($content->status, ['DRAFT', 'REVISION'], true) && ($isAdmin || $isCreator);
-    $canDelete = $content->status === 'DRAFT' && ($isAdmin || $isCreator);
+    $canDelete = auth()->user()?->can('delete', $content) ?? false;
     $canSubmit = $isCreator && in_array($content->status, ['DRAFT', 'REVISION'], true);
     $canPublish = $isAdmin && $content->status === 'APPROVED';
 @endphp
 
-<article class="group relative flex h-full flex-col overflow-hidden rounded-surface border border-line-100 bg-surface shadow-surface transition duration-150 hover:-translate-y-0.5 hover:border-line-300 focus-within:ring-2 focus-within:ring-primary-600/40">
+<article data-content-card="{{ $content->id }}" class="group relative flex h-full flex-col overflow-hidden rounded-surface border border-line-100 bg-surface shadow-surface transition duration-150 hover:-translate-y-0.5 hover:border-line-300 focus-within:ring-2 focus-within:ring-primary-600/40">
     {{-- Bingkai Media Seragam (aspect-[4/5]) agar grid konsisten tanpa lubang --}}
     <div
         @if ($hasCarouselControls) data-card-carousel @endif
@@ -43,10 +43,11 @@
                         <div class="h-full w-full bg-strong pb-[4.25rem]">
                             <video
                                 src="{{ $slideFile->previewUrl() }}"
+                                @if ($slideFile->coverUrl()) poster="{{ $slideFile->coverUrl() }}" @endif
                                 controls
                                 playsinline
                                 preload="metadata"
-                                class="h-full w-full object-contain"
+                                class="h-full w-full object-cover"
                             ></video>
                         </div>
                     @else
@@ -86,10 +87,11 @@
             <div class="h-full w-full bg-strong pb-[4.25rem]">
                 <video
                     src="{{ $latestFile->previewUrl() }}"
+                    @if ($latestFile->coverUrl()) poster="{{ $latestFile->coverUrl() }}" @endif
                     controls
                     playsinline
                     preload="metadata"
-                    class="h-full w-full object-contain"
+                    class="h-full w-full object-cover"
                 ></video>
             </div>
         @else
@@ -103,9 +105,22 @@
             </div>
         @endif
 
-        {{-- Chip Atas: Status & Badge Jenis Konten Kontras Tinggi --}}
+        {{-- Chip Atas: Checkbox Seleksi, Status & Badge Jenis Konten Kontras Tinggi --}}
         <div class="pointer-events-none absolute inset-x-2.5 top-2.5 z-10 flex items-start justify-between gap-2">
-            <x-status-badge :status="$content->status" class="shadow-surface" />
+            <div class="flex items-center gap-1.5">
+                @if ($canDelete)
+                    <label class="pointer-events-auto inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-control border border-line-200 bg-surface/95 shadow-surface backdrop-blur-xs transition hover:border-primary-600">
+                        <input
+                            type="checkbox"
+                            data-content-select
+                            value="{{ $content->id }}"
+                            aria-label="Pilih konten {{ $content->title }}"
+                            class="h-3.5 w-3.5 cursor-pointer rounded border-line-300 text-primary-700 accent-primary-700 focus:ring-0"
+                        />
+                    </label>
+                @endif
+                <x-status-badge :status="$content->status" class="shadow-surface" />
+            </div>
 
             <span class="inline-flex items-center gap-1 rounded-control border border-line-200 bg-surface/95 px-2 py-0.5 text-[11px] font-semibold text-navy-900 shadow-surface backdrop-blur-xs">
                 @if ($isCarousel)
@@ -180,14 +195,20 @@
                         Kirim
                     </button>
                 </form>
-            @elseif ($canDelete)
-                <form method="POST" action="{{ route($prefix . '.contents.destroy', $content) }}" onsubmit="return confirm('Hapus draf konten ini?');" class="inline">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="rounded-control px-2 py-1 font-medium text-danger-700 transition hover:bg-danger-50">
-                        Hapus
-                    </button>
-                </form>
+            @endif
+
+            @if ($canDelete)
+                <button
+                    type="button"
+                    data-single-delete-btn
+                    data-delete-url="{{ route($prefix . '.contents.destroy', $content) }}"
+                    data-delete-title="{{ $content->title }}"
+                    title="Hapus konten"
+                    aria-label="Hapus konten {{ $content->title }}"
+                    class="inline-flex h-7 w-7 items-center justify-center rounded-control text-soft-400 transition hover:bg-danger-50 hover:text-danger-700"
+                >
+                    <x-heroicon-o-trash class="size-4" aria-hidden="true" />
+                </button>
             @endif
         </div>
     </div>

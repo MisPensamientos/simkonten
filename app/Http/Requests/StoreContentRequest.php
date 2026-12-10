@@ -51,9 +51,24 @@ class StoreContentRequest extends FormRequest
                 'string',
                 'max:500',
             ],
-            'scheduled_at' => [
+            'scheduled_at' => $this->user()?->isAdmin()
+                ? ['nullable', 'date']
+                : ['prohibited'],
+            'video_crops' => [
                 'nullable',
-                'date',
+                'string',
+                'max:20000',
+            ],
+            'video_covers' => [
+                'nullable',
+                'array',
+                'max:5',
+            ],
+            'video_covers.*' => [
+                'nullable',
+                'file',
+                'mimes:jpg,jpeg,png,webp',
+                'max:10240',
             ],
             'media' => [
                 'nullable',
@@ -115,6 +130,22 @@ class StoreContentRequest extends FormRequest
                     return;
                 }
 
+                if ($slug === 'carousel' && count($files) === 1) {
+                    $singleFile = $files[0] ?? null;
+                    if ($singleFile instanceof UploadedFile) {
+                        $ext = strtolower(pathinfo($singleFile->getClientOriginalName(), PATHINFO_EXTENSION));
+                        $mime = strtolower((string) ($singleFile->getMimeType() ?: ''));
+                        if (str_starts_with($mime, 'video/') || in_array($ext, ['mp4', 'mov', 'avi'], true)) {
+                            $validator->errors()->add(
+                                'media',
+                                'Untuk 1 video gunakan jenis Reels atau Story. Tambahkan slide lain untuk membuat Carousel campur.',
+                            );
+
+                            return;
+                        }
+                    }
+                }
+
                 $compatibility = app(ContentMediaCompatibility::class);
                 foreach ($files as $uploadedFile) {
                     if (! $uploadedFile instanceof UploadedFile) {
@@ -142,6 +173,7 @@ class StoreContentRequest extends FormRequest
             'aspect_ratio.in' => 'Rasio aspek yang dipilih tidak valid.',
             'title.required' => 'Judul konten wajib diisi.',
             'title.max' => 'Judul konten maksimal 255 karakter.',
+            'scheduled_at.prohibited' => 'Penjadwalan tayang hanya dapat diatur oleh administrator.',
             'media.max' => 'Maksimal 5 file media yang dapat diunggah sekaligus.',
             'media.*.max' => 'Ukuran setiap file media maksimal 50 MB.',
         ];
