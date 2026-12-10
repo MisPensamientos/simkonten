@@ -136,6 +136,10 @@ class ContentFileController extends Controller
             abort(404, 'File tidak ditemukan pada konten ini.');
         }
 
+        if ($file->isExternalUrl()) {
+            return redirect()->away((string) $file->file_path);
+        }
+
         $disk = Storage::disk('local');
 
         if (! $disk->exists($file->file_path)) {
@@ -165,6 +169,10 @@ class ContentFileController extends Controller
 
         if ((int) $file->content_id !== (int) $content->id) {
             abort(404, 'File tidak ditemukan pada konten ini.');
+        }
+
+        if ($file->isExternalUrl()) {
+            return redirect()->away((string) $file->file_path);
         }
 
         $disk = Storage::disk('local');
@@ -241,7 +249,7 @@ class ContentFileController extends Controller
         });
 
         $disk = Storage::disk('local');
-        if ($filePath && $disk->exists($filePath)) {
+        if ($filePath && ! $file->isExternalUrl() && $disk->exists($filePath)) {
             $disk->delete($filePath);
         }
 

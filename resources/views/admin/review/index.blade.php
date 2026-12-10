@@ -42,6 +42,10 @@
                                 <div class="h-12 w-10 shrink-0 overflow-hidden rounded-[6px] border border-line-200 bg-canvas-200">
                                     @if ($thumb && $thumb->isImage())
                                         <img src="{{ $thumb->previewUrl() }}" alt="{{ $item->title }}" class="h-full w-full object-cover" />
+                                    @elseif ($thumb && $thumb->isVideo())
+                                        <div class="flex h-full w-full items-center justify-center bg-strong text-primary-foreground">
+                                            <x-heroicon-s-play class="size-3.5" aria-hidden="true" />
+                                        </div>
                                     @else
                                         <div class="flex h-full w-full items-center justify-center text-soft-400">
                                             <x-heroicon-o-photo class="size-4" aria-hidden="true" />
@@ -69,7 +73,7 @@
                 <x-ui.empty-state title="Pilih konten dari antrean" description="Pratinjau media, caption, dan tombol keputusan akan tampil di sini." />
             @else
                 @php
-                    $selectedMedia = $selected->files->sortByDesc('version')->first();
+                    $selectedFiles = $selected->files->sortByDesc('version')->values();
                 @endphp
                 <div class="space-y-5">
                     <div class="flex flex-wrap items-start justify-between gap-3 border-b border-line-100 pb-4">
@@ -91,27 +95,18 @@
                     </div>
 
                     <div class="grid gap-5 md:grid-cols-12">
-                        {{-- Media Preview --}}
-                        <div class="md:col-span-5">
-                            <div class="overflow-hidden rounded-control border border-line-200 bg-canvas-100 {{ $selected->aspectRatioClass() }}">
-                                @if ($selectedMedia && $selectedMedia->isImage())
-                                    <img src="{{ $selectedMedia->previewUrl() }}" alt="{{ $selected->title }}" class="h-full w-full object-cover" />
-                                @elseif ($selectedMedia && $selectedMedia->isVideo())
-                                    <video src="{{ $selectedMedia->previewUrl() }}" controls playsinline class="h-full w-full object-cover"></video>
-                                @else
-                                    <div class="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center text-soft-400">
-                                        <x-heroicon-o-photo class="size-8" aria-hidden="true" />
-                                        <span class="text-xs">Belum ada berkas media</span>
-                                    </div>
-                                @endif
-                            </div>
-                            @if ($selected->files->count() > 0)
-                                <p class="mt-2 text-[11px] text-soft-500">{{ $selected->files->count() }} berkas terlampir ({{ $selectedMedia?->file_name }})</p>
-                            @endif
+                        {{-- Pratinjau Instagram (Mendukung Reels & Carousel Campur) --}}
+                        <div class="md:col-span-6">
+                            <x-content-media-stage
+                                :content="$selected"
+                                :files="$selectedFiles"
+                                :show-caption="false"
+                                :compact="true"
+                            />
                         </div>
 
                         {{-- Copy & Decision Controls --}}
-                        <div class="space-y-4 md:col-span-7">
+                        <div class="space-y-4 md:col-span-6">
                             <div>
                                 <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-soft-400">Caption</p>
                                 <p class="mt-1 whitespace-pre-line text-[13px] leading-relaxed text-navy-800">{{ $selected->caption ?: 'Tidak ada caption.' }}</p>

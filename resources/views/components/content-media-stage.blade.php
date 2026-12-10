@@ -1,27 +1,43 @@
-@props(['content', 'files' => collect(), 'canUpload' => false])
+@props([
+    'content',
+    'files' => collect(),
+    'canUpload' => false,
+    'showCaption' => true,
+    'compact' => false,
+])
 
 @php
     $prefix = 'admin';
     $typeSlug = strtolower((string) ($content->contentType?->slug ?? 'single_image'));
     $typeLabel = $content->contentType?->name ?? 'Single Image';
+    $ratioLabel = $content->aspectRatioLabel();
     $aspectClass = $content->aspectRatioClass();
     $isVertical = $aspectClass === 'aspect-[9/16]';
     $stageFiles = $files->values();
     $slideCount = $stageFiles->count();
     $firstFile = $stageFiles->first();
+    $accountName = $content->creator?->name ?? 'SIMKONTEN';
+    $accountHandle = \Illuminate\Support\Str::slug($accountName, '_') ?: 'simkonten';
+    $accountInitials = collect(preg_split('/\s+/', trim($accountName)))
+        ->filter()
+        ->take(2)
+        ->map(fn ($part) => strtoupper(mb_substr($part, 0, 1)))
+        ->implode('') ?: 'IG';
 @endphp
 
 <section
     data-media-stage
+    data-instagram-preview
     tabindex="0"
-    aria-label="Preview media {{ $content->title }}"
+    aria-label="Pratinjau Instagram {{ $content->title }}"
     class="overflow-hidden rounded-surface border border-line-100 bg-surface shadow-surface focus:outline-none focus:ring-2 focus:ring-primary-600/30"
 >
-    {{-- Header Panggung Media --}}
-    <div class="flex items-center justify-between gap-2 border-b border-line-100 px-4 py-3">
+    {{-- Header Panel Pratinjau Instagram --}}
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line-100 px-4 py-3">
         <div class="flex items-center gap-2">
-            <span class="text-[12px] font-semibold text-navy-900">Preview media</span>
+            <span class="text-[12px] font-semibold text-navy-900">Pratinjau Instagram</span>
             <x-ui.badge tone="neutral">{{ $typeLabel }}</x-ui.badge>
+            <span class="rounded-pill border border-line-100 bg-canvas-100 px-2 py-0.5 text-[10px] font-medium tabular-nums text-soft-600">{{ $ratioLabel }}</span>
         </div>
 
         <div class="flex items-center gap-2">
@@ -34,133 +50,183 @@
                 </div>
             @endif
 
-            @if ($slideCount > 1)
-                <span data-stage-counter class="rounded-control bg-canvas-100 px-2 py-0.5 text-[11px] font-medium tabular-nums text-soft-500">
-                    1 / {{ $slideCount }}
-                </span>
-            @elseif ($firstFile)
-                <span class="text-[11px] tabular-nums text-soft-400">v{{ $firstFile->version }}</span>
+            @if ($slideCount === 1 && $firstFile)
+                <span class="text-[11px] tabular-nums text-soft-500">v{{ $firstFile->version }}</span>
             @endif
         </div>
     </div>
 
-    {{-- Kanvas Media Utama --}}
-    <div class="relative bg-canvas-100 p-3 sm:p-4">
-        @if ($slideCount > 0)
-            <div class="relative mx-auto w-full overflow-hidden rounded-control border border-line-100 bg-canvas-200 {{ $aspectClass }} {{ $isVertical ? 'max-h-[70vh] max-w-[360px]' : '' }}">
-                @foreach ($stageFiles as $index => $file)
-                    <div
-                        data-stage-slide="{{ $index }}"
-                        data-is-image="{{ $file->isImage() ? '1' : '0' }}"
-                        data-file-name="{{ $file->file_name }}"
-                        data-file-meta="v{{ $file->version }} · {{ number_format($file->file_size / 1024, 1) }} KB"
-                        data-download-url="{{ route($prefix . '.contents.files.download', [$content, $file]) }}"
-                        @class(['h-full w-full select-none overflow-hidden', 'hidden' => $index !== 0])
-                    >
-                        @if ($file->isImage())
-                            <img
-                                data-stage-zoom-img
-                                draggable="false"
-                                src="{{ $file->previewUrl() }}"
-                                alt="{{ $content->title }} - {{ $file->file_name }}"
-                                class="h-full w-full select-none object-contain transition-transform duration-100 ease-out"
-                            />
-                        @elseif ($file->isVideo())
-                            <video
-                                src="{{ $file->previewUrl() }}"
-                                controls
-                                playsinline
-                                preload="metadata"
-                                class="h-full w-full object-contain"
-                            ></video>
-                        @else
-                            <div class="flex h-full w-full flex-col items-center justify-center gap-2 px-6 text-center text-soft-500">
-                                {{-- Heroicons: document --}}
-                                <svg aria-hidden="true" class="h-10 w-10 text-soft-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
-                                </svg>
-                                <p class="max-w-full truncate text-[13px] font-medium text-navy-900">{{ $file->file_name }}</p>
-                                <p class="text-[11px] text-soft-400">Preview tidak tersedia untuk format {{ $file->file_type }}.</p>
-                            </div>
-                        @endif
+    {{-- Bingkai Mockup Instagram --}}
+    <div class="bg-canvas-100 {{ $compact ? 'p-3' : 'p-3.5 sm:p-5' }}">
+        <div class="mx-auto w-full overflow-hidden rounded-surface border border-line-200 bg-surface shadow-surface {{ $isVertical ? 'max-w-[320px]' : 'max-w-[380px]' }}">
+            {{-- Header Akun Instagram --}}
+            <div class="flex items-center justify-between border-b border-line-100 px-3 py-2.5">
+                <div class="flex min-w-0 items-center gap-2.5">
+                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-100 text-[11px] font-semibold text-primary-800">
+                        {{ $accountInitials }}
+                    </span>
+                    <div class="min-w-0 leading-tight">
+                        <p class="truncate text-[12px] font-semibold text-navy-900">{{ $accountHandle }}</p>
+                        <p class="truncate text-[10px] text-soft-500">{{ $typeLabel }} · {{ $ratioLabel }}</p>
                     </div>
-                @endforeach
-
-                @if ($slideCount > 1)
-                    <button
-                        type="button"
-                        data-stage-prev
-                        aria-label="Media sebelumnya"
-                        class="absolute left-2 top-1/2 z-10 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-pill bg-strong/80 text-sidebar-foreground transition hover:bg-strong focus:outline-none focus:ring-2 focus:ring-primary-600"
-                    >
-                        {{-- Heroicons: chevron-left --}}
-                        <svg aria-hidden="true" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
-                        </svg>
-                    </button>
-                    <button
-                        type="button"
-                        data-stage-next
-                        aria-label="Media berikutnya"
-                        class="absolute right-2 top-1/2 z-10 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-pill bg-strong/80 text-sidebar-foreground transition hover:bg-strong focus:outline-none focus:ring-2 focus:ring-primary-600"
-                    >
-                        {{-- Heroicons: chevron-right --}}
-                        <svg aria-hidden="true" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-                        </svg>
-                    </button>
-                @endif
+                </div>
+                <x-heroicon-o-ellipsis-horizontal class="size-4 shrink-0 text-soft-500" aria-hidden="true" />
             </div>
 
-            {{-- Strip Thumbnail untuk Carousel / Banyak Versi --}}
-            @if ($slideCount > 1)
-                <div class="mt-3 flex items-center gap-2 overflow-x-auto pb-1">
+            {{-- Kanvas Media Instagram --}}
+            @if ($slideCount > 0)
+                <div class="relative w-full overflow-hidden bg-strong {{ $aspectClass }} {{ $isVertical ? 'max-h-[64vh]' : '' }}">
                     @foreach ($stageFiles as $index => $file)
-                        <button
-                            type="button"
-                            data-stage-thumb="{{ $index }}"
-                            aria-label="Pilih media {{ $index + 1 }}: {{ $file->file_name }}"
-                            aria-pressed="{{ $index === 0 ? 'true' : 'false' }}"
-                            @class([
-                                'relative h-14 w-14 shrink-0 overflow-hidden rounded-control border transition focus:outline-none focus:ring-2 focus:ring-primary-600',
-                                'border-primary-600 ring-2 ring-primary-600/30' => $index === 0,
-                                'border-line-200 opacity-75 hover:opacity-100' => $index !== 0,
-                            ])
+                        <div
+                            data-stage-slide="{{ $index }}"
+                            data-is-image="{{ $file->isImage() ? '1' : '0' }}"
+                            data-is-video="{{ $file->isVideo() ? '1' : '0' }}"
+                            data-file-name="{{ $file->file_name }}"
+                            data-file-meta="v{{ $file->version }} · {{ number_format($file->file_size / 1024, 1) }} KB"
+                            data-download-url="{{ route($prefix . '.contents.files.download', [$content, $file]) }}"
+                            @class(['h-full w-full select-none overflow-hidden', 'hidden' => $index !== 0])
                         >
                             @if ($file->isImage())
-                                <img src="{{ $file->previewUrl() }}" alt="" loading="lazy" class="h-full w-full object-cover" />
+                                <img
+                                    data-stage-zoom-img
+                                    draggable="false"
+                                    src="{{ $file->previewUrl() }}"
+                                    alt="{{ $content->title }} - {{ $file->file_name }}"
+                                    class="h-full w-full select-none bg-canvas-200 object-cover transition-transform duration-100 ease-out"
+                                />
                             @elseif ($file->isVideo())
-                                <div class="flex h-full w-full items-center justify-center bg-strong text-sidebar-foreground">
-                                    <svg aria-hidden="true" class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-                                        <path fill-rule="evenodd" d="M4.5 5.653c0-1.427 1.529-2.33 2.779-1.643l11.54 6.347c1.295.712 1.295 2.573 0 3.286L7.28 19.99c-1.25.687-2.779-.217-2.779-1.643V5.653Z" clip-rule="evenodd" />
-                                    </svg>
-                                </div>
+                                <video
+                                    src="{{ $file->previewUrl() }}"
+                                    controls
+                                    playsinline
+                                    preload="metadata"
+                                    class="h-full w-full bg-strong object-contain"
+                                ></video>
                             @else
-                                <div class="flex h-full w-full items-center justify-center bg-canvas-200 text-[10px] font-medium text-soft-500">
-                                    v{{ $file->version }}
+                                <div class="flex h-full w-full flex-col items-center justify-center gap-2 bg-canvas-100 px-6 text-center text-soft-500">
+                                    <x-heroicon-o-document class="size-9 text-soft-500" aria-hidden="true" />
+                                    <p class="max-w-full truncate text-[13px] font-medium text-navy-900">{{ $file->file_name }}</p>
+                                    <p class="text-[11px] text-soft-500">Preview tidak tersedia untuk format {{ $file->file_type }}.</p>
                                 </div>
                             @endif
-                        </button>
+                        </div>
                     @endforeach
+
+                    {{-- Counter Slide di Sudut Kanan Atas --}}
+                    @if ($slideCount > 1)
+                        <span
+                            data-stage-counter
+                            class="pointer-events-none absolute right-2.5 top-2.5 z-10 rounded-pill bg-strong/75 px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-primary-foreground"
+                        >
+                            1 / {{ $slideCount }}
+                        </span>
+
+                        {{-- Tombol Prev/Next diposisikan di atas area kontrol video --}}
+                        <button
+                            type="button"
+                            data-stage-prev
+                            aria-label="Slide sebelumnya"
+                            class="absolute left-2 top-[42%] z-10 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-strong/75 text-primary-foreground transition hover:bg-strong focus-visible:ring-2 focus-visible:ring-primary-600"
+                        >
+                            <x-heroicon-o-chevron-left class="size-4" aria-hidden="true" />
+                        </button>
+                        <button
+                            type="button"
+                            data-stage-next
+                            aria-label="Slide berikutnya"
+                            class="absolute right-2 top-[42%] z-10 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-strong/75 text-primary-foreground transition hover:bg-strong focus-visible:ring-2 focus-visible:ring-primary-600"
+                        >
+                            <x-heroicon-o-chevron-right class="size-4" aria-hidden="true" />
+                        </button>
+                    @endif
+                </div>
+            @else
+                <div class="flex flex-col items-center justify-center bg-canvas-50 px-6 py-14 text-center {{ $aspectClass }}">
+                    <x-heroicon-o-photo class="size-9 text-soft-500" aria-hidden="true" />
+                    <p class="mt-3 text-[13px] font-medium text-navy-900">Belum ada media yang diunggah</p>
+                    <p class="mt-1 text-[12px] text-soft-500">Unggah materi agar pratinjau Instagram tampil di sini.</p>
                 </div>
             @endif
-        @else
-            <div class="flex flex-col items-center justify-center rounded-control border border-dashed border-line-300 bg-surface px-6 py-14 text-center {{ $aspectClass }}">
-                {{-- Heroicons: photo --}}
-                <svg aria-hidden="true" class="h-10 w-10 text-soft-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Z" />
-                </svg>
-                <p class="mt-3 text-[13px] font-medium text-navy-900">Belum ada media yang diunggah</p>
-                <p class="mt-1 text-[12px] text-soft-500">Unggah file materi melalui panel Materi &amp; berkas agar preview tampil di sini.</p>
+
+            {{-- Footer Aksi Instagram + Dot Indikator + Caption --}}
+            <div class="space-y-2 border-t border-line-100 px-3 py-2.5">
+                <div class="relative flex items-center justify-between text-navy-900">
+                    <div class="flex items-center gap-3">
+                        <x-heroicon-o-heart class="size-4" aria-hidden="true" />
+                        <x-heroicon-o-chat-bubble-oval-left class="size-4" aria-hidden="true" />
+                        <x-heroicon-o-paper-airplane class="size-4" aria-hidden="true" />
+                    </div>
+
+                    @if ($slideCount > 1)
+                        <div class="flex items-center gap-1" aria-hidden="true">
+                            @foreach ($stageFiles as $index => $file)
+                                <span
+                                    data-stage-dot="{{ $index }}"
+                                    @class([
+                                        'h-1.5 rounded-full transition-all',
+                                        'w-3 bg-primary-700' => $index === 0,
+                                        'w-1.5 bg-line-300' => $index !== 0,
+                                    ])
+                                ></span>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    <x-heroicon-o-bookmark class="size-4" aria-hidden="true" />
+                </div>
+
+                @if ($showCaption)
+                    <div class="space-y-1 text-[12px] leading-relaxed">
+                        <p class="text-navy-900">
+                            <span class="font-semibold">{{ $accountHandle }}</span>
+                            <span class="whitespace-pre-line text-navy-800">{{ \Illuminate\Support\Str::limit($content->caption ?: $content->title, 180) }}</span>
+                        </p>
+                        @if ($content->hashtags)
+                            <p class="truncate text-[11px] font-medium text-primary-700">{{ $content->hashtags }}</p>
+                        @endif
+                    </div>
+                @endif
+            </div>
+        </div>
+
+        {{-- Strip Thumbnail untuk Carousel / Campuran Foto & Video --}}
+        @if ($slideCount > 1)
+            <div class="mx-auto mt-3 flex w-full items-center gap-2 overflow-x-auto pb-1 {{ $isVertical ? 'max-w-[320px]' : 'max-w-[380px]' }}">
+                @foreach ($stageFiles as $index => $file)
+                    <button
+                        type="button"
+                        data-stage-thumb="{{ $index }}"
+                        aria-label="Pilih slide {{ $index + 1 }}: {{ $file->file_name }}"
+                        aria-pressed="{{ $index === 0 ? 'true' : 'false' }}"
+                        @class([
+                            'relative h-14 w-14 shrink-0 overflow-hidden rounded-control border transition focus-visible:ring-2 focus-visible:ring-primary-600',
+                            'border-primary-600 ring-2 ring-primary-600/30' => $index === 0,
+                            'border-line-200 opacity-75 hover:opacity-100' => $index !== 0,
+                        ])
+                    >
+                        @if ($file->isImage())
+                            <img src="{{ $file->previewUrl() }}" alt="" loading="lazy" class="h-full w-full object-cover" />
+                        @elseif ($file->isVideo())
+                            <div class="relative flex h-full w-full items-center justify-center bg-strong text-primary-foreground">
+                                <x-heroicon-s-play class="size-4" aria-hidden="true" />
+                                <span class="absolute bottom-0.5 right-0.5 rounded-[3px] bg-strong/80 px-1 text-[9px] font-semibold">VID</span>
+                            </div>
+                        @else
+                            <div class="flex h-full w-full items-center justify-center bg-canvas-200 text-[10px] font-medium text-soft-500">
+                                v{{ $file->version }}
+                            </div>
+                        @endif
+                    </button>
+                @endforeach
             </div>
         @endif
     </div>
 
-    {{-- Bar Metadata Media Aktif (aksi unggah/unduh terpusat di panel Materi & berkas) --}}
+    {{-- Bar Metadata Media Aktif --}}
     @if ($firstFile)
         <div class="flex items-center justify-between gap-3 border-t border-line-100 bg-surface px-4 py-2.5">
             <p data-stage-filename class="min-w-0 flex-1 truncate text-[12px] font-medium text-navy-900">{{ $firstFile->file_name }}</p>
-            <p data-stage-filemeta class="shrink-0 text-[11px] tabular-nums text-soft-400">
+            <p data-stage-filemeta class="shrink-0 text-[11px] tabular-nums text-soft-500">
                 v{{ $firstFile->version }} · {{ number_format($firstFile->file_size / 1024, 1) }} KB
             </p>
         </div>
@@ -174,6 +240,7 @@
                 document.querySelectorAll('[data-media-stage]').forEach((stage) => {
                     const slides = Array.from(stage.querySelectorAll('[data-stage-slide]'));
                     const thumbs = Array.from(stage.querySelectorAll('[data-stage-thumb]'));
+                    const dots = Array.from(stage.querySelectorAll('[data-stage-dot]'));
                     const counter = stage.querySelector('[data-stage-counter]');
                     const filenameEl = stage.querySelector('[data-stage-filename]');
                     const filemetaEl = stage.querySelector('[data-stage-filemeta]');
@@ -309,6 +376,14 @@
                                 thumb.classList.toggle('opacity-75', !isCurrent);
                             });
 
+                            dots.forEach((dot, idx) => {
+                                const isCurrent = idx === activeIndex;
+                                dot.classList.toggle('w-3', isCurrent);
+                                dot.classList.toggle('bg-primary-700', isCurrent);
+                                dot.classList.toggle('w-1.5', !isCurrent);
+                                dot.classList.toggle('bg-line-300', !isCurrent);
+                            });
+
                             if (counter) counter.textContent = `${activeIndex + 1} / ${slides.length}`;
 
                             const current = slides[activeIndex];
@@ -322,6 +397,7 @@
                         thumbs.forEach((thumb, idx) => thumb.addEventListener('click', () => showSlide(idx)));
 
                         stage.addEventListener('keydown', (event) => {
+                            if (event.target instanceof HTMLVideoElement) return;
                             if (event.key === 'ArrowLeft') {
                                 event.preventDefault();
                                 showSlide(activeIndex - 1);

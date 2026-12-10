@@ -61,6 +61,17 @@ class AdminDashboardTest extends TestCase
         $response = $this->actingAs($this->admin)->get(route('admin.dashboard'));
 
         $response->assertOk()
+            ->assertDontSee('Selamat datang,')
+            ->assertSee('Halo, '.$this->admin->name)
+            ->assertSee('sm:grid-cols-4', false)
+            ->assertSee('data-dashboard-area-chart', false)
+            ->assertSee('simkontenAreaFill', false)
+            ->assertSee('data-area-chart-wrap', false)
+            ->assertSee('data-area-tooltip', false)
+            ->assertSee('data-dashboard-donut-chart', false)
+            ->assertSee('data-donut-segment', false)
+            ->assertSee('data-donut-legend', false)
+            ->assertSee('data-donut-center-value', false)
             ->assertSee('Content Draft Global')
             ->assertSee('Content Published Global');
         $this->assertSame(3, $response->viewData('kpis')['total_content']);

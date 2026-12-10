@@ -70,6 +70,7 @@ class InstagramAccount extends Model
         'connected_account_id',
         'ig_user_id',
         'username',
+        'profile_picture_url',
         'status',
         'external_status',
         'connected_at',

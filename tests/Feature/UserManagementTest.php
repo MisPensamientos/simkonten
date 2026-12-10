@@ -39,8 +39,8 @@ class UserManagementTest extends TestCase
         $user = User::factory()->create();
 
         $this->get(route('admin.users.index'))->assertRedirect(route('login'));
-        $this->get(route('admin.users.create'))->assertRedirect(route('login'));
-        $this->post(route('admin.users.store'), ['name' => 'Budi'])->assertRedirect(route('login'));
+        $this->post(route('admin.users.approve', $user))->assertRedirect(route('login'));
+        $this->post(route('admin.users.deactivate', $user))->assertRedirect(route('login'));
         $this->get(route('admin.users.show', $user))->assertRedirect(route('login'));
         $this->get(route('admin.users.edit', $user))->assertRedirect(route('login'));
         $this->put(route('admin.users.update', $user), ['name' => 'Budi'])->assertRedirect(route('login'));
@@ -53,8 +53,8 @@ class UserManagementTest extends TestCase
         $targetUser = User::factory()->create();
 
         $this->actingAs($inactiveUser)->get(route('admin.users.index'))->assertForbidden();
-        $this->actingAs($inactiveUser)->get(route('admin.users.create'))->assertForbidden();
-        $this->actingAs($inactiveUser)->post(route('admin.users.store'), ['name' => 'Baru'])->assertForbidden();
+        $this->actingAs($inactiveUser)->post(route('admin.users.approve', $targetUser))->assertForbidden();
+        $this->actingAs($inactiveUser)->post(route('admin.users.deactivate', $targetUser))->assertForbidden();
         $this->actingAs($inactiveUser)->get(route('admin.users.show', $targetUser))->assertForbidden();
         $this->actingAs($inactiveUser)->get(route('admin.users.edit', $targetUser))->assertForbidden();
         $this->actingAs($inactiveUser)->put(route('admin.users.update', $targetUser), ['name' => 'Update'])->assertForbidden();
@@ -111,85 +111,21 @@ class UserManagementTest extends TestCase
         $activeFilterResponse->assertDontSee('Akun Pasif');
     }
 
-    public function test_admin_can_view_create_user_page(): void
+    public function test_admin_does_not_have_create_or_store_user_routes(): void
     {
         $admin = $this->createAdmin();
 
-        $response = $this->actingAs($admin)->get(route('admin.users.create'));
-
-        $response->assertOk();
-        $response->assertSee('Form Tambah Pengguna');
+        $this->actingAs($admin)->get('/admin/users/create')->assertNotFound();
+        $this->actingAs($admin)->post('/admin/users', ['name' => 'Baru'])->assertStatus(405);
+        $this->actingAs($admin)->get(route('admin.users.index'))->assertDontSee('Tambah pengguna');
     }
 
-    public function test_admin_can_store_valid_user(): void
+    public function test_admin_edit_view_offers_user_role(): void
     {
         $admin = $this->createAdmin();
+        $user = User::factory()->create(['role' => User::ROLE_USER, 'is_active' => true]);
 
-        $payload = [
-            'name' => 'Pengguna Baru',
-            'email' => 'baru@SIMKONTEN.id',
-            'password' => 'secret1234',
-            'password_confirmation' => 'secret1234',
-            'role' => 'admin',
-            'is_active' => '1',
-        ];
-
-        $response = $this->actingAs($admin)->post(route('admin.users.store'), $payload);
-
-        $response->assertRedirect(route('admin.users.index'));
-        $response->assertSessionHas('success');
-
-        $this->assertDatabaseHas('users', [
-            'name' => 'Pengguna Baru',
-            'email' => 'baru@SIMKONTEN.id',
-            'role' => User::ROLE_ADMIN,
-            'is_active' => true,
-        ]);
-
-        $createdUser = User::where('email', 'baru@SIMKONTEN.id')->first();
-        $this->assertNotNull($createdUser);
-        $this->assertTrue(Hash::check('secret1234', $createdUser->password));
-
-        $this->assertDatabaseHas('activity_logs', [
-            'user_id' => $admin->id,
-            'activity' => 'CREATE_USER',
-        ]);
-    }
-
-    public function test_admin_can_create_user_role_and_views_offer_it(): void
-    {
-        $admin = $this->createAdmin();
-
-        $this->actingAs($admin)->post(route('admin.users.store'), [
-            'name' => 'Pengunggah Baru',
-            'email' => 'pengunggah@example.test',
-            'password' => 'secret1234',
-            'password_confirmation' => 'secret1234',
-            'role' => 'user',
-            'is_active' => '1',
-        ])->assertRedirect(route('admin.users.index'));
-
-        $created = User::query()->where('email', 'pengunggah@example.test')->firstOrFail();
-        $this->assertSame(User::ROLE_USER, $created->role);
-
-        $this->actingAs($admin)->get(route('admin.users.create'))->assertSee('value="user"', false);
-        $this->actingAs($admin)->get(route('admin.users.edit', $created))->assertSee('value="user"', false);
-    }
-
-    public function test_store_user_validation_fails_on_invalid_data(): void
-    {
-        $admin = $this->createAdmin();
-        $existing = User::factory()->create(['email' => 'duplikat@SIMKONTEN.id']);
-
-        // Test duplicate email, mismatched password, short password, missing name
-        $response = $this->actingAs($admin)->post(route('admin.users.store'), [
-            'name' => '',
-            'email' => 'duplikat@SIMKONTEN.id',
-            'password' => 'short',
-            'password_confirmation' => 'mismatch',
-        ]);
-
-        $response->assertSessionHasErrors(['name', 'email', 'password']);
+        $this->actingAs($admin)->get(route('admin.users.edit', $user))->assertSee('value="user"', false);
     }
 
     public function test_admin_can_view_user_detail(): void

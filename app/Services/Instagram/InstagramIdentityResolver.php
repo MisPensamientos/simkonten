@@ -105,7 +105,7 @@ class InstagramIdentityResolver
         try {
             $response = $this->composioClient->getUserInfo(
                 igUserId: 'me',
-                fields: ['id', 'username'],
+                fields: ['id', 'username', 'profile_picture_url'],
                 connectedAccountId: $connectedAccountId,
                 userId: $ownerUserId
             );
@@ -133,7 +133,7 @@ class InstagramIdentityResolver
 
         $data = $response['data'] ?? [];
 
-        [$igUserId, $username] = $this->extractIdentity($data);
+        [$igUserId, $username, $profilePictureUrl] = $this->extractIdentity($data);
 
         if ($igUserId === null || $igUserId === '') {
             Log::warning('Instagram identity resolution returned no usable id', [
@@ -150,6 +150,7 @@ class InstagramIdentityResolver
         return [
             'ig_user_id' => $igUserId,
             'username' => $username,
+            'profile_picture_url' => $profilePictureUrl,
         ];
     }
 
@@ -176,6 +177,9 @@ class InstagramIdentityResolver
             return [
                 (string) $data['id'],
                 isset($data['username']) ? (string) $data['username'] : null,
+                isset($data['profile_picture_url']) && is_string($data['profile_picture_url']) && $data['profile_picture_url'] !== ''
+                    ? $data['profile_picture_url']
+                    : null,
             ];
         }
 
@@ -184,19 +188,22 @@ class InstagramIdentityResolver
             return [
                 (string) $data['data']['id'],
                 isset($data['data']['username']) ? (string) $data['data']['username'] : null,
+                isset($data['data']['profile_picture_url']) && is_string($data['data']['profile_picture_url']) && $data['data']['profile_picture_url'] !== ''
+                    ? $data['data']['profile_picture_url']
+                    : null,
             ];
         }
 
         // Bentuk 3: data bertipe string berisi id.
         if (isset($data['data']) && is_string($data['data']) && $data['data'] !== '') {
-            return [$data['data'], null];
+            return [$data['data'], null, null];
         }
 
         // Bentuk 4: hasil cast (array) atas data bertipe string → list satu elemen.
         if (count($data) === 1 && isset($data[0]) && is_string($data[0]) && $data[0] !== '') {
-            return [$data[0], null];
+            return [$data[0], null, null];
         }
 
-        return [null, null];
+        return [null, null, null];
     }
 }

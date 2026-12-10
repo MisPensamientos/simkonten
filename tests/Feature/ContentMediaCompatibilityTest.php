@@ -145,14 +145,27 @@ class ContentMediaCompatibilityTest extends TestCase
         ]);
     }
 
-    public function test_carousel_rejects_video_file(): void
+    public function test_carousel_accepts_video_file_for_mixed_carousel(): void
     {
         $content = $this->createContent('carousel');
 
-        $response = $this->upload($content, UploadedFile::fake()->create('slide.mp4', 2048, 'video/mp4'));
+        $response = $this->upload($content, UploadedFile::fake()->create('slide_video.mp4', 2048, 'video/mp4'));
+
+        $response->assertSessionHas('success');
+        $this->assertDatabaseHas('content_files', [
+            'content_id' => $content->id,
+            'file_name' => 'slide_video.mp4',
+        ]);
+    }
+
+    public function test_carousel_rejects_non_media_file(): void
+    {
+        $content = $this->createContent('carousel');
+
+        $response = $this->upload($content, UploadedFile::fake()->create('dokumen.pdf', 512, 'application/pdf'));
 
         $this->assertNoStoredFile($content, $response);
-        $this->assertFileErrorContains($response, 'hanya menerima file gambar');
+        $this->assertFileErrorContains($response, 'Carousel menerima file gambar');
     }
 
     /*

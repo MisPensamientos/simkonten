@@ -225,9 +225,6 @@
                                     Publikasikan ke Instagram
                                 </button>
                             </form>
-                            <button type="button" onclick="document.getElementById('publish-modal').showModal()" class="inline-flex min-h-9 items-center px-2 text-[12px] font-medium text-soft-500 transition hover:text-navy-900">
-                                Catat manual
-                            </button>
                         </div>
                     </div>
                 @elseif ($isAdmin && in_array($content->status, ['DRAFT', 'REVISION'], true))
@@ -602,120 +599,6 @@
     </div>
 
     {{-- Interactive Modal: PUBLIKASIKAN KONTEN --}}
-    @if ($canPublish && $availablePlatforms->isNotEmpty())
-        @php
-            $instagramPlatform = $availablePlatforms->first(fn($p) => strtolower($p->slug ?? $p->name) === 'instagram');
-        @endphp
-        <dialog id="publish-modal" class="rounded-surface p-0 backdrop:bg-strong/60 w-full max-w-lg shadow-xl border border-structural-200">
-            <div class="bg-surface p-6 space-y-5">
-                <div class="flex items-center justify-between border-b border-structural-100 pb-3">
-                    <div>
-                        <h3 class="text-base font-bold text-structural-900">Publikasikan Konten ke Platform</h3>
-                        <p class="text-xs text-structural-500 mt-0.5">Pilih metode publikasi otomatis atau catat URL secara manual.</p>
-                    </div>
-                    <button type="button" onclick="document.getElementById('publish-modal').close()" class="text-structural-400 hover:text-structural-700 text-lg font-bold">✕</button>
-                </div>
-
-                @if ($instagramPlatform)
-                    {{-- Opsi 1: Otomatis via Composio untuk Instagram --}}
-                    <div class="rounded-control border border-primary-200 bg-primary-50/50 p-4 space-y-3">
-                        <div class="flex items-start justify-between gap-3">
-                            <div>
-                                <span class="inline-flex items-center rounded-md bg-primary-100 px-2 py-0.5 text-[11px] font-bold text-primary-800">
-                                    Otomatis via Composio
-                                </span>
-                                <h4 class="mt-1 text-sm font-bold text-structural-900">Publikasikan ke Instagram</h4>
-                                <p class="mt-0.5 text-xs text-structural-600">
-                                    Kirim materi konten dan berkas terbaru langsung ke akun Instagram yang terhubung.
-                                </p>
-                            </div>
-                        </div>
-
-                        <form method="POST" action="{{ route('admin.contents.publications.publish', $content) }}">
-                            @csrf
-                            <input type="hidden" name="platform_id" value="{{ $instagramPlatform->id }}">
-                            <button
-                                type="submit"
-                                class="w-full inline-flex items-center justify-center gap-2 rounded-control bg-primary-700 px-4 py-2.5 text-xs font-bold text-primary-foreground shadow-surface hover:bg-primary-800 transition"
-                            >
-                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" /></svg>
-                                Publikasikan Sekarang ke Instagram
-                            </button>
-                        </form>
-                    </div>
-                @endif
-
-                {{-- Opsi 2: Catat Publikasi Manual --}}
-                <div class="rounded-control border border-structural-200 bg-structural-50/40 p-4 space-y-3">
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-structural-700">
-                        Atau Catat Publikasi Manual
-                    </h4>
-                    <p class="text-xs text-structural-500">
-                        Daftarkan tautan publikasi jika konten dirilis manual di platform lain (Facebook, TikTok, dll).
-                    </p>
-
-                    <form method="POST" action="{{ route('admin.contents.publications.store', $content) }}" class="space-y-3.5">
-                        @csrf
-                        <div>
-                            <label for="modal_platform_id" class="block text-xs font-semibold uppercase tracking-wider text-structural-700">
-                                Platform Publikasi <span class="text-danger-700">*</span>
-                            </label>
-                            <select id="modal_platform_id" name="platform_id" required class="mt-1 block w-full rounded-control border border-structural-300 bg-surface px-3 py-2 text-sm text-structural-900 focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600">
-                                <option value="">-- Pilih Platform Aktif --</option>
-                                @foreach ($availablePlatforms as $plat)
-                                    <option value="{{ $plat->id }}">{{ $plat->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <div>
-                            <label for="modal_instagram_account_id" class="block text-xs font-semibold uppercase tracking-wider text-structural-700">
-                                Akun Instagram Tujuan (Opsional)
-                            </label>
-                            <select id="modal_instagram_account_id" name="instagram_account_id" class="mt-1 block w-full rounded-control border border-structural-300 bg-surface px-3 py-2 text-sm text-structural-900 focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600">
-                                <option value="">-- Tanpa akun spesifik --</option>
-                                @foreach ($instagramAccounts as $account)
-                                    <option value="{{ $account->id }}">{{ '@'.ltrim((string) $account->username, '@') }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <div>
-                            <label for="modal_status" class="block text-xs font-semibold uppercase tracking-wider text-structural-700">
-                                Status Publikasi
-                            </label>
-                            <select id="modal_status" name="status" class="mt-1 block w-full rounded-control border border-structural-300 bg-surface px-3 py-2 text-sm text-structural-900 focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600">
-                                <option value="published">Terbit</option>
-                                <option value="draft">Draf</option>
-                                <option value="pending">Menunggu antrean</option>
-                                <option value="failed">Gagal</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label for="modal_publication_url" class="block text-xs font-semibold uppercase tracking-wider text-structural-700">
-                                URL Publikasi (Opsional)
-                            </label>
-                            <input type="url" id="modal_publication_url" name="publication_url" placeholder="https://instagram.com/p/... apabila tersedia" class="mt-1 block w-full rounded-control border border-structural-300 bg-surface px-3 py-2 text-sm text-structural-900 focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600">
-                        </div>
-
-                        <div>
-                            <label for="modal_published_at" class="block text-xs font-semibold uppercase tracking-wider text-structural-700">
-                                Waktu Rilis Publikasi
-                            </label>
-                            <input type="datetime-local" id="modal_published_at" name="published_at" value="{{ \App\Services\TimezoneService::formatForDateTimeLocal(now()) }}" class="mt-1 block w-full rounded-control border border-structural-300 bg-surface px-3 py-2 text-sm text-structural-900 focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600">
-                        </div>
-
-                        <div class="flex items-center justify-end gap-3 pt-2">
-                            <button type="button" onclick="document.getElementById('publish-modal').close()" class="rounded-control border border-structural-200 bg-surface px-4 py-2 text-xs font-medium text-structural-700 hover:bg-structural-50">Batal</button>
-                            <button type="submit" class="rounded-control bg-strong px-5 py-2 text-xs font-semibold text-sidebar-foreground hover:bg-strong-hover">Simpan Publikasi Manual</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </dialog>
-    @endif
-
     {{-- Interactive Modal: ATUR JADWAL --}}
     @if ($isAdmin)
     <dialog id="schedule-modal" class="rounded-surface p-0 backdrop:bg-strong/60 w-full max-w-lg shadow-xl border border-structural-200">

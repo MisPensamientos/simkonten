@@ -73,10 +73,24 @@ class ContentFile extends Model
     }
 
     /**
-     * URL preview inline terautentikasi untuk file ini.
+     * Apakah file_path merujuk ke URL eksternal (http/https).
+     */
+    public function isExternalUrl(): bool
+    {
+        $path = strtolower(trim((string) $this->file_path));
+
+        return str_starts_with($path, 'https://') || str_starts_with($path, 'http://');
+    }
+
+    /**
+     * URL preview inline terautentikasi (atau URL eksternal langsung) untuk file ini.
      */
     public function previewUrl(): string
     {
+        if ($this->isExternalUrl()) {
+            return (string) $this->file_path;
+        }
+
         return route('admin.contents.files.preview', [
             'content' => $this->content_id,
             'file' => $this->id,

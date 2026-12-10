@@ -212,7 +212,8 @@ class InstagramAccountLifecycleService
                 $user,
                 $connectedAccountId,
                 $identity['ig_user_id'],
-                $identity['username']
+                $identity['username'],
+                $identity['profile_picture_url'] ?? null
             );
 
             $account = $this->accounts->markConnected($account, externalStatus: $externalStatus);
@@ -317,7 +318,12 @@ class InstagramAccountLifecycleService
             $account->save();
         }
 
-        $this->accounts->updateIdentity($account, $identity['ig_user_id'], $identity['username']);
+        $this->accounts->updateIdentity(
+            $account,
+            $identity['ig_user_id'],
+            $identity['username'],
+            $identity['profile_picture_url'] ?? null
+        );
         $account = $this->accounts->markConnected($account, externalStatus: $externalStatus);
 
         return [
@@ -421,7 +427,8 @@ class InstagramAccountLifecycleService
             $this->accounts->updateIdentity(
                 $account,
                 $identity['ig_user_id'],
-                $identity['username']
+                $identity['username'],
+                $identity['profile_picture_url'] ?? null
             );
 
             return $this->accounts->markConnected($account, externalStatus: $externalStatus);

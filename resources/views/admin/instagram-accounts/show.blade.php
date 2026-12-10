@@ -33,7 +33,7 @@
     <div class="rounded-card bg-surface p-6 shadow-surface">
         <div class="flex flex-col gap-4 border-b border-canvas-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex min-w-0 items-center gap-4">
-                <x-instagram-logo size="lg" />
+                <x-instagram-account-avatar :account="$account" size="lg" />
 
                 <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-2.5">

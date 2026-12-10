@@ -450,7 +450,7 @@ class InstagramOAuthAccountSelectionTest extends TestCase
         // Composio sama sekali.
         $this->actingAs($this->admin)
             ->get(route('admin.instagram-accounts.callback'))
-            ->assertRedirect(route('admin.dashboard'))
+            ->assertRedirect(route('admin.instagram-accounts.index'))
             ->assertSessionHasErrors('instagram_connection');
 
         Http::assertNothingSent();
@@ -505,7 +505,7 @@ class InstagramOAuthAccountSelectionTest extends TestCase
                 'ig_user_id' => '999999999',
                 'username' => 'attacker',
             ]))
-            ->assertRedirect(route('admin.dashboard'));
+            ->assertRedirect(route('admin.instagram-accounts.index'));
 
         $account = InstagramAccount::query()->sole();
 

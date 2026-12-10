@@ -20,19 +20,14 @@
 
     <x-ui.page-header
         title="Pengguna"
-        description="Kelola akun admin dan kreator serta hak akses ruang kerja SIMKONTEN."
-    >
-        <a href="{{ route('admin.users.create') }}" class="inline-flex min-h-9 items-center justify-center gap-2 rounded-control bg-primary-700 px-3.5 text-[13px] font-medium text-primary-foreground transition hover:bg-primary-800">
-            <x-heroicon-o-plus class="h-4 w-4" aria-hidden="true" />
-            Tambah pengguna
-        </a>
-    </x-ui.page-header>
+        description="Tinjau persetujuan aktivasi pendaftar baru serta kelola hak akses pengguna SIMKONTEN."
+    />
 
     <section class="grid grid-cols-2 divide-line-100 overflow-hidden rounded-surface border border-line-100 bg-surface sm:grid-cols-4 sm:divide-x">
         <x-ui.stat label="Total pengguna" :value="number_format($totalUsers)" meta="Semua akun" />
         <x-ui.stat label="Admin" :value="number_format($totalAdmin)" meta="Peran aktif" />
         <x-ui.stat label="Aktif" :value="number_format($activeUsers)" meta="Dapat masuk" />
-        <x-ui.stat label="Nonaktif" :value="number_format($inactiveUsers)" meta="Akses ditutup" />
+        <x-ui.stat label="Menunggu / Nonaktif" :value="number_format($inactiveUsers)" meta="Perlu persetujuan" />
     </section>
 
     <form method="GET" action="{{ route('admin.users.index') }}" class="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -82,10 +77,18 @@
                 <td class="whitespace-nowrap text-[12px] text-soft-500">{{ $userItem->email }}</td>
                 <td class="whitespace-nowrap"><x-ui.badge tone="neutral">{{ ucfirst($userItem->role) }}</x-ui.badge></td>
                 <td class="whitespace-nowrap">
-                    <x-ui.badge :tone="$userItem->is_active ? 'success' : 'neutral'">{{ $userItem->is_active ? 'Aktif' : 'Nonaktif' }}</x-ui.badge>
+                    <x-ui.badge :tone="$userItem->is_active ? 'success' : 'warning'">{{ $userItem->is_active ? 'Aktif' : 'Menunggu / Nonaktif' }}</x-ui.badge>
                 </td>
                 <td class="whitespace-nowrap text-right">
                     <div class="inline-flex items-center justify-end gap-1">
+                        @if (! $userItem->is_active)
+                            <form method="POST" action="{{ route('admin.users.approve', $userItem) }}" class="inline">
+                                @csrf
+                                <button type="submit" class="rounded-control bg-primary-700 px-2.5 py-1 text-[12px] font-medium text-primary-foreground transition hover:bg-primary-800">
+                                    Setujui &amp; aktifkan
+                                </button>
+                            </form>
+                        @endif
                         <a href="{{ route('admin.users.show', $userItem) }}" class="rounded-control px-2 py-1 text-[12px] font-medium text-soft-500 transition hover:bg-canvas-100 hover:text-navy-900">Detail</a>
                         <a href="{{ route('admin.users.edit', $userItem) }}" class="rounded-control px-2 py-1 text-[12px] font-medium text-soft-500 transition hover:bg-canvas-100 hover:text-navy-900">Edit</a>
                         @if ($userItem->id !== auth()->id())
@@ -111,9 +114,17 @@
                         <a href="{{ route('admin.users.show', $userItem) }}" class="block truncate text-[13px] font-medium text-navy-900">{{ $userItem->name }}</a>
                         <p class="mt-0.5 truncate text-[11px] text-soft-400">{{ $userItem->email }}</p>
                     </div>
-                    <x-ui.badge :tone="$userItem->is_active ? 'success' : 'neutral'">{{ $userItem->is_active ? 'Aktif' : 'Nonaktif' }}</x-ui.badge>
+                    <x-ui.badge :tone="$userItem->is_active ? 'success' : 'warning'">{{ $userItem->is_active ? 'Aktif' : 'Menunggu / Nonaktif' }}</x-ui.badge>
                 </div>
-                <div class="mt-3 flex items-center gap-3 text-[12px]">
+                <div class="mt-3 flex flex-wrap items-center gap-3 text-[12px]">
+                    @if (! $userItem->is_active)
+                        <form method="POST" action="{{ route('admin.users.approve', $userItem) }}">
+                            @csrf
+                            <button type="submit" class="rounded-control bg-primary-700 px-2.5 py-1 text-[12px] font-medium text-primary-foreground transition hover:bg-primary-800">
+                                Setujui &amp; aktifkan
+                            </button>
+                        </form>
+                    @endif
                     <a href="{{ route('admin.users.edit', $userItem) }}" class="font-medium text-primary-700">Edit</a>
                     @if ($userItem->id !== auth()->id())
                         <form method="POST" action="{{ route('admin.users.destroy', $userItem) }}" onsubmit="return confirm('Hapus pengguna ini?');">

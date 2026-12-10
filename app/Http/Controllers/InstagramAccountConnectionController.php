@@ -333,7 +333,7 @@ class InstagramAccountConnectionController extends Controller
 
         if ($pending === null) {
             return redirect()
-                ->route('admin.dashboard')
+                ->route('admin.instagram-accounts.index')
                 ->withErrors([
                     'instagram_connection' => 'Tidak ada sesi koneksi Instagram yang sedang menunggu verifikasi.',
                 ]);
@@ -346,7 +346,7 @@ class InstagramAccountConnectionController extends Controller
             );
         } catch (ComposioConnectionException $e) {
             return redirect()
-                ->route('admin.dashboard')
+                ->route('admin.instagram-accounts.index')
                 ->withErrors(['instagram_connection' => $e->getMessage()]);
         }
 
@@ -355,7 +355,7 @@ class InstagramAccountConnectionController extends Controller
         $account = $result['account'];
 
         return redirect()
-            ->route('admin.dashboard')
+            ->route('admin.instagram-accounts.index')
             ->with('success', $this->completionMessage($account, $result));
     }
 

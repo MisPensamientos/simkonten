@@ -331,7 +331,7 @@ class InstagramAccountConnectionRouteTest extends TestCase
     {
         $this->actingAs($this->admin)
             ->get(route('admin.instagram-accounts.callback'))
-            ->assertRedirect(route('admin.dashboard'))
+            ->assertRedirect(route('admin.instagram-accounts.index'))
             ->assertSessionHasErrors('instagram_connection');
     }
 
@@ -361,7 +361,7 @@ class InstagramAccountConnectionRouteTest extends TestCase
                 'connected_account_id' => 'ca_someone_elses_account',
                 'status' => 'success',
             ]))
-            ->assertRedirect(route('admin.dashboard'))
+            ->assertRedirect(route('admin.instagram-accounts.index'))
             ->assertSessionHas('success');
 
         $account = InstagramAccount::query()->firstOrFail();
@@ -383,7 +383,7 @@ class InstagramAccountConnectionRouteTest extends TestCase
         // Tanpa sesi pending, callback harus menolak dan tidak memanggil Composio.
         $this->actingAs($this->admin)
             ->get(route('admin.instagram-accounts.callback'))
-            ->assertRedirect(route('admin.dashboard'))
+            ->assertRedirect(route('admin.instagram-accounts.index'))
             ->assertSessionHasErrors('instagram_connection');
 
         Http::assertNothingSent();

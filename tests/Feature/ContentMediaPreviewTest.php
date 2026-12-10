@@ -4,6 +4,7 @@ use App\Models\Content;
 use App\Models\ContentFile;
 use App\Models\ContentType;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\NewsContentTypeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -225,4 +226,77 @@ test('content detail renders split media stage for image, video, carousel slides
         ->get(route('admin.contents.show', $emptyContent))
         ->assertOk()
         ->assertSee('Belum ada media yang diunggah');
+});
+
+test('detail, review desk, and content list render instagram preview with playable video for mixed carousel and reels', function () {
+    Storage::fake('local');
+    $this->seed(NewsContentTypeSeeder::class);
+
+    $admin = User::factory()->create(['role' => 'admin']);
+    $carousel = ContentType::canonical()->where('slug', 'carousel')->firstOrFail();
+
+    $mixedCarousel = Content::factory()->create([
+        'content_type_id' => $carousel->id,
+        'created_by' => $admin->id,
+        'title' => 'Carousel Campur Foto dan Video',
+        'status' => Content::STATUS_SUBMITTED,
+        'submitted_at' => now(),
+    ]);
+
+    $imageSlide = makeStoredContentFile($mixedCarousel, $admin, [
+        'file_name' => 'slide-foto.jpg',
+        'file_type' => 'image/jpeg',
+        'version' => 1,
+    ]);
+    $videoSlide = makeStoredContentFile($mixedCarousel, $admin, [
+        'file_name' => 'slide-video.mp4',
+        'file_path' => "content_files/{$mixedCarousel->id}/slide-video.mp4",
+        'file_type' => 'video/mp4',
+        'version' => 2,
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.contents.show', $mixedCarousel))
+        ->assertOk()
+        ->assertSee('data-instagram-preview', false)
+        ->assertSee('Pratinjau Instagram')
+        ->assertSee('<video', false)
+        ->assertSee($imageSlide->previewUrl(), false)
+        ->assertSee($videoSlide->previewUrl(), false)
+        ->assertSee('1 / 2');
+
+    $this->actingAs($admin)
+        ->get(route('admin.review.index', ['content' => $mixedCarousel->id]))
+        ->assertOk()
+        ->assertSee('data-instagram-preview', false)
+        ->assertSee('<video', false)
+        ->assertSee($imageSlide->previewUrl(), false)
+        ->assertSee($videoSlide->previewUrl(), false)
+        ->assertSee('1 / 2');
+
+    $this->actingAs($admin)
+        ->get(route('admin.contents.index'))
+        ->assertOk()
+        ->assertDontSee('data-instagram-preview', false)
+        ->assertSee('data-card-carousel', false)
+        ->assertSee('data-card-prev', false)
+        ->assertSee('data-card-next', false)
+        ->assertSee('<video', false);
+});
+
+test('external url media files return direct preview url and database seeder populates complete url media', function () {
+    $this->seed(DatabaseSeeder::class);
+
+    $admin = User::where('email', 'admin@example.com')->firstOrFail();
+
+    expect(Content::count())->toBe(12);
+    expect(ContentFile::count())->toBeGreaterThanOrEqual(18);
+
+    $externalFile = ContentFile::firstOrFail();
+    expect($externalFile->isExternalUrl())->toBeTrue();
+    expect($externalFile->previewUrl())->toBe($externalFile->file_path);
+
+    $this->actingAs($admin)
+        ->get(route('admin.contents.files.preview', [$externalFile->content_id, $externalFile->id]))
+        ->assertRedirect($externalFile->file_path);
 });

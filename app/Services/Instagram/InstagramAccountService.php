@@ -64,13 +64,15 @@ class InstagramAccountService
         User $user,
         string $connectedAccountId,
         string $igUserId,
-        ?string $username
+        ?string $username,
+        ?string $profilePictureUrl = null
     ): InstagramAccount {
         return InstagramAccount::create([
             'user_id' => $user->id,
             'connected_account_id' => $connectedAccountId,
             'ig_user_id' => $igUserId,
             'username' => $username,
+            'profile_picture_url' => $profilePictureUrl,
             'status' => InstagramAccount::STATUS_DISCONNECTED,
             'last_verified_at' => now(),
         ]);
@@ -245,10 +247,14 @@ class InstagramAccountService
     public function updateIdentity(
         InstagramAccount $account,
         ?string $igUserId,
-        ?string $username
+        ?string $username,
+        ?string $profilePictureUrl = null
     ): InstagramAccount {
         $account->ig_user_id = $igUserId;
         $account->username = $username;
+        if ($profilePictureUrl !== null) {
+            $account->profile_picture_url = $profilePictureUrl;
+        }
         $account->last_verified_at = now();
         $account->save();
 

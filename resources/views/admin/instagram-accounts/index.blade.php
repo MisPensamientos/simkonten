@@ -70,7 +70,7 @@
                             <a href="{{ route('admin.instagram-accounts.show', $account) }}" class="group flex h-full flex-col justify-between gap-4 rounded-surface border border-line-100 bg-surface p-4 shadow-surface transition duration-150 hover:-translate-y-0.5 hover:border-line-300">
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="flex min-w-0 items-center gap-3">
-                                        <x-instagram-logo size="sm" />
+                                        <x-instagram-account-avatar :account="$account" size="sm" />
                                         <div class="min-w-0">
                                             <p class="truncate text-[14px] font-semibold text-navy-900">
                                                 {{ $account->username ? '@'.$account->username : 'ID '.$account->ig_user_id }}

@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Content;
+use App\Models\Notification;
+use App\Models\Publication;
+use App\Services\TimezoneService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -19,6 +22,32 @@ class WorkspaceDashboardController extends Controller
             ->selectRaw('status, count(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status');
+
+        $donutStatus = [
+            'draft' => (int) $counts->get(Content::STATUS_DRAFT, 0),
+            'submitted' => (int) $counts->get(Content::STATUS_SUBMITTED, 0),
+            'revision' => (int) $counts->get(Content::STATUS_REVISION, 0),
+            'approved' => (int) $counts->get(Content::STATUS_APPROVED, 0),
+            'published' => (int) $counts->get(Content::STATUS_PUBLISHED, 0),
+        ];
+
+        $publicationTrend = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $day = now()->subDays($i)->setTimezone(TimezoneService::TIMEZONE_WITA);
+            $dayStart = $day->copy()->startOfDay()->utc();
+            $dayEnd = $dayStart->copy()->addDay();
+
+            $publicationTrend[] = [
+                'date' => $day->format('Y-m-d'),
+                'label' => $day->translatedFormat('d M'),
+                'short_label' => $day->format('d/m'),
+                'count' => Publication::query()
+                    ->whereHas('content', fn ($q) => $q->where('created_by', $userId))
+                    ->where('published_at', '>=', $dayStart)
+                    ->where('published_at', '<', $dayEnd)
+                    ->count(),
+            ];
+        }
 
         $tasks = Content::query()
             ->with('contentType')
@@ -43,7 +72,21 @@ class WorkspaceDashboardController extends Controller
             ->limit(10)
             ->get();
 
-        return view('workspace.dashboard', compact('counts', 'tasks', 'submitted', 'schedules'));
+        $recentNotifications = Notification::query()
+            ->where('user_id', $userId)
+            ->latest('created_at')
+            ->limit(6)
+            ->get();
+
+        return view('workspace.dashboard', compact(
+            'counts',
+            'donutStatus',
+            'publicationTrend',
+            'tasks',
+            'submitted',
+            'schedules',
+            'recentNotifications',
+        ));
     }
 
     public function schedules(Request $request)

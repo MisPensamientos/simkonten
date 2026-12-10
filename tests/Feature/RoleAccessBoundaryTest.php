@@ -114,8 +114,40 @@ test('admin dashboard renders line chart and donut chart while keeping performan
     $this->actingAs($admin)
         ->get(route('admin.dashboard'))
         ->assertOk()
-        ->assertSee('data-dashboard-line-chart', false)
+        ->assertSee('Halo, '.$admin->name)
+        ->assertSee('data-dashboard-area-chart', false)
         ->assertSee('data-dashboard-donut-chart', false)
         ->assertSee('Komposisi status konten')
         ->assertSee(route('admin.reports.performance'), false);
+});
+
+test('workspace dashboard renders greeting, horizontal KPI cards, and user-scoped interactive charts', function () {
+    $this->seed(NewsContentTypeSeeder::class);
+
+    $creator = User::factory()->create(['role' => User::ROLE_USER, 'is_active' => true, 'name' => 'Syahrul Ramadhan']);
+    $otherCreator = User::factory()->create(['role' => User::ROLE_USER, 'is_active' => true, 'name' => 'Kreator Lain']);
+    $type = ContentType::canonical()->where('slug', 'single_image')->firstOrFail();
+
+    Content::factory()->create([
+        'content_type_id' => $type->id,
+        'created_by' => $creator->id,
+        'title' => 'Draf Milik Syahrul',
+        'status' => Content::STATUS_DRAFT,
+    ]);
+    Content::factory()->create([
+        'content_type_id' => $type->id,
+        'created_by' => $otherCreator->id,
+        'title' => 'Draf Rahasia Orang Lain',
+        'status' => Content::STATUS_DRAFT,
+    ]);
+
+    $response = $this->actingAs($creator)->get(route('workspace.dashboard'));
+
+    $response->assertOk()
+        ->assertSee('Halo, Syahrul Ramadhan')
+        ->assertSee('sm:grid-cols-4', false)
+        ->assertSee('data-dashboard-area-chart', false)
+        ->assertSee('data-dashboard-donut-chart', false)
+        ->assertSee('Draf Milik Syahrul')
+        ->assertDontSee('Draf Rahasia Orang Lain');
 });

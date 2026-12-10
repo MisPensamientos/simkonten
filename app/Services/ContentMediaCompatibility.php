@@ -36,7 +36,7 @@ final class ContentMediaCompatibility
      */
     private const ALLOWED_MEDIA_KINDS = [
         'single_image' => ['image'],
-        'carousel' => ['image'],
+        'carousel' => ['image', 'video'],
         'reels' => ['video'],
         'story' => ['image', 'video'],
     ];
@@ -123,7 +123,7 @@ final class ContentMediaCompatibility
 
         return match ($normalized) {
             'single_image' => 'Jenis konten ini hanya menerima satu file gambar: JPG, JPEG, PNG, WEBP, atau GIF.',
-            'carousel' => 'Jenis konten ini hanya menerima file gambar: JPG, JPEG, PNG, WEBP, atau GIF.',
+            'carousel' => 'Carousel menerima file gambar (JPG, JPEG, PNG, WEBP, GIF) atau video (MP4, MOV, AVI), termasuk campuran keduanya.',
             'reels' => 'Jenis konten ini hanya menerima file video: MP4, MOV, atau AVI.',
             'story' => 'Story menerima file gambar (JPG, JPEG, PNG, WEBP, GIF) atau video (MP4, MOV, AVI).',
             default => null,
@@ -140,6 +140,10 @@ final class ContentMediaCompatibility
 
         if ($normalized === null) {
             return null;
+        }
+
+        if (! $file->isValid() || $file->getPathname() === '' || ! is_readable($file->getPathname())) {
+            return 'File gagal diunggah ke server. Pastikan ukuran file tidak melebihi batas unggahan server dan coba lagi.';
         }
 
         $kind = $this->classify(
@@ -283,7 +287,8 @@ final class ContentMediaCompatibility
         }
 
         return match ($slug) {
-            'single_image', 'carousel' => 'File tidak kompatibel dengan jenis konten ini. Jenis konten ini hanya menerima file gambar (JPG, JPEG, PNG, WEBP, GIF) dengan ekstensi yang sesuai.',
+            'single_image' => 'File tidak kompatibel dengan jenis konten ini. Jenis konten ini hanya menerima file gambar (JPG, JPEG, PNG, WEBP, GIF) dengan ekstensi yang sesuai.',
+            'carousel' => 'File tidak kompatibel dengan jenis konten ini. Carousel menerima file gambar (JPG, JPEG, PNG, WEBP, GIF) atau video (MP4, MOV, AVI) dengan ekstensi yang sesuai.',
             'reels' => 'File tidak kompatibel dengan jenis konten ini. Jenis konten ini hanya menerima file video (MP4, MOV, AVI) dengan ekstensi yang sesuai.',
             'story' => 'File tidak kompatibel dengan jenis konten ini. Story menerima file gambar (JPG, JPEG, PNG, WEBP, GIF) atau video (MP4, MOV, AVI) dengan ekstensi yang sesuai.',
             default => null,

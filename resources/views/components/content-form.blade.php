@@ -18,7 +18,16 @@
         'aspect_ratio',
         $content?->aspect_ratio ?: \App\Models\Content::defaultAspectRatioForType($selectedType?->slug)
     );
-    $existingPreviewFile = $isEdit ? $content?->files()->latest('version')->first() : null;
+    $existingPreviewFiles = $isEdit
+        ? ($content?->files()->orderByDesc('version')->get() ?? collect())
+        : collect();
+    $existingPreviewPayload = $existingPreviewFiles->map(fn ($file) => [
+        'name' => $file->file_name,
+        'url' => $file->previewUrl(),
+        'isImage' => $file->isImage(),
+        'isVideo' => $file->isVideo(),
+    ])->values();
+    $existingPreviewFile = $existingPreviewFiles->first();
     $canDirectSubmit = ! $isAdmin && (! $isEdit || ($content && $content->isEditable() && $content->files()->exists()));
 @endphp
 
@@ -153,7 +162,7 @@
                                     data-media-input
                                 />
                                 <p class="mt-2 text-[11px] text-soft-500" data-media-hint>
-                                    Single Image &amp; Carousel: JPG, PNG, WEBP, GIF. Reels: MP4/MOV. Story: gambar atau video. Maks 50 MB/file.
+                                    Single Image: JPG, PNG, WEBP, GIF. Carousel &amp; Story: gambar atau video (bisa campur). Reels: MP4/MOV. Maks 50 MB/file.
                                 </p>
                             </div>
 
@@ -279,7 +288,11 @@
 
             {{-- Kolom Kanan (45% / 5 col): Live Instagram Mockup Preview --}}
             <div class="xl:col-span-5 xl:sticky xl:top-6">
-                <div class="rounded-surface border border-line-100 bg-surface p-4 shadow-surface">
+                <div
+                    data-instagram-preview
+                    data-existing-media='@json($existingPreviewPayload)'
+                    class="rounded-surface border border-line-100 bg-surface p-4 shadow-surface"
+                >
                     <div class="mb-3 flex items-center justify-between">
                         <span class="text-[12px] font-semibold text-navy-900">Pratinjau Instagram</span>
                         <span class="inline-flex items-center gap-1.5 rounded-pill border border-line-100 bg-canvas-100 px-2.5 py-0.5 text-[11px] font-medium text-soft-600" data-live-ratio-badge>
@@ -302,34 +315,57 @@
                             <x-heroicon-o-ellipsis-horizontal class="size-4 text-soft-400" aria-hidden="true" />
                         </div>
 
-                        {{-- Mockup IG Media Stage --}}
-                        <div
-                            data-live-stage
-                            class="relative flex w-full select-none items-center justify-center overflow-hidden bg-canvas-100 {{ \App\Models\Content::ASPECT_RATIOS[$selectedRatio]['class'] ?? 'aspect-[4/5]' }}"
-                        >
-                            @if ($existingPreviewFile && $existingPreviewFile->isImage())
-                                <img src="{{ $existingPreviewFile->previewUrl() }}" alt="{{ $content->title }}" class="h-full w-full object-cover" />
-                            @elseif ($existingPreviewFile && $existingPreviewFile->isVideo())
-                                <video src="{{ $existingPreviewFile->previewUrl() }}" muted playsinline controls class="h-full w-full object-cover"></video>
-                            @else
-                                <div class="flex flex-col items-center gap-2 px-6 text-center text-soft-400">
-                                    <x-heroicon-o-photo class="size-8" aria-hidden="true" />
-                                    <p class="text-[11px] text-soft-500">Pilih media untuk melihat pratinjau langsung</p>
-                                </div>
-                            @endif
+                        {{-- Mockup IG Media Stage + Kontrol Carousel --}}
+                        <div class="relative">
+                            <div
+                                data-live-stage
+                                class="relative flex w-full select-none items-center justify-center overflow-hidden bg-canvas-100 {{ \App\Models\Content::ASPECT_RATIOS[$selectedRatio]['class'] ?? 'aspect-[4/5]' }}"
+                            >
+                                @if ($existingPreviewFile && $existingPreviewFile->isImage())
+                                    <img src="{{ $existingPreviewFile->previewUrl() }}" alt="{{ $content->title }}" class="h-full w-full object-cover" />
+                                @elseif ($existingPreviewFile && $existingPreviewFile->isVideo())
+                                    <video src="{{ $existingPreviewFile->previewUrl() }}" playsinline controls preload="metadata" class="h-full w-full bg-strong object-contain"></video>
+                                @else
+                                    <div class="flex flex-col items-center gap-2 px-6 text-center text-soft-400">
+                                        <x-heroicon-o-photo class="size-8" aria-hidden="true" />
+                                        <p class="text-[11px] text-soft-500">Pilih media untuk melihat pratinjau langsung</p>
+                                    </div>
+                                @endif
 
-                            {{-- Grid bantu rule-of-thirds saat sedang drag --}}
-                            <div data-crop-grid class="pointer-events-none absolute inset-0 z-10 grid grid-cols-3 grid-rows-3 opacity-0 transition-opacity duration-150">
-                                <span class="border-b border-r border-white/40"></span>
-                                <span class="border-b border-r border-white/40"></span>
-                                <span class="border-b border-white/40"></span>
-                                <span class="border-b border-r border-white/40"></span>
-                                <span class="border-b border-r border-white/40"></span>
-                                <span class="border-b border-white/40"></span>
-                                <span class="border-r border-white/40"></span>
-                                <span class="border-r border-white/40"></span>
-                                <span></span>
+                                {{-- Grid bantu rule-of-thirds saat sedang drag --}}
+                                <div data-crop-grid class="pointer-events-none absolute inset-0 z-10 grid grid-cols-3 grid-rows-3 opacity-0 transition-opacity duration-150">
+                                    <span class="border-b border-r border-white/40"></span>
+                                    <span class="border-b border-r border-white/40"></span>
+                                    <span class="border-b border-white/40"></span>
+                                    <span class="border-b border-r border-white/40"></span>
+                                    <span class="border-b border-r border-white/40"></span>
+                                    <span class="border-b border-white/40"></span>
+                                    <span class="border-r border-white/40"></span>
+                                    <span class="border-r border-white/40"></span>
+                                    <span></span>
+                                </div>
                             </div>
+
+                            <span
+                                data-live-counter
+                                class="pointer-events-none absolute right-2.5 top-2.5 z-20 hidden rounded-pill bg-strong/75 px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-primary-foreground"
+                            ></span>
+                            <button
+                                type="button"
+                                data-live-prev
+                                aria-label="Slide sebelumnya"
+                                class="absolute left-2 top-[42%] z-20 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-strong/75 text-primary-foreground transition hover:bg-strong"
+                            >
+                                <x-heroicon-o-chevron-left class="size-4" aria-hidden="true" />
+                            </button>
+                            <button
+                                type="button"
+                                data-live-next
+                                aria-label="Slide berikutnya"
+                                class="absolute right-2 top-[42%] z-20 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-strong/75 text-primary-foreground transition hover:bg-strong"
+                            >
+                                <x-heroicon-o-chevron-right class="size-4" aria-hidden="true" />
+                            </button>
                         </div>
 
                         {{-- Kontrol Zoom & Drag (hanya aktif untuk gambar saat create) --}}
@@ -381,6 +417,7 @@
                                     <x-heroicon-o-chat-bubble-oval-left class="size-4" aria-hidden="true" />
                                     <x-heroicon-o-paper-airplane class="size-4" aria-hidden="true" />
                                 </div>
+                                <div data-live-dots class="hidden items-center gap-1" aria-hidden="true"></div>
                                 <x-heroicon-o-bookmark class="size-4" aria-hidden="true" />
                             </div>
                             <p class="text-[12px] leading-relaxed text-navy-900">
@@ -407,6 +444,11 @@
             const mediaInput = form.querySelector('[data-media-input]');
             const previewGrid = form.querySelector('[data-media-preview-grid]');
             const liveStage = form.querySelector('[data-live-stage]');
+            const livePreviewRoot = form.querySelector('[data-instagram-preview]');
+            const livePrevBtn = form.querySelector('[data-live-prev]');
+            const liveNextBtn = form.querySelector('[data-live-next]');
+            const liveCounter = form.querySelector('[data-live-counter]');
+            const liveDots = form.querySelector('[data-live-dots]');
             const liveRatioBadge = form.querySelector('[data-live-ratio-badge]');
             const liveTypeLabel = form.querySelector('[data-live-type-label]');
             const captionInput = form.querySelector('[data-preview-caption-input]');
@@ -504,14 +546,53 @@
                 });
             };
 
+            const updateCarouselChrome = () => {
+                const count = mediaItems.length;
+                const multi = count > 1;
+
+                if (liveCounter) {
+                    liveCounter.textContent = multi ? `${activeIndex + 1} / ${count}` : '';
+                    liveCounter.classList.toggle('hidden', !multi);
+                }
+
+                if (livePrevBtn) {
+                    livePrevBtn.classList.toggle('hidden', !multi);
+                    livePrevBtn.classList.toggle('inline-flex', multi);
+                }
+
+                if (liveNextBtn) {
+                    liveNextBtn.classList.toggle('hidden', !multi);
+                    liveNextBtn.classList.toggle('inline-flex', multi);
+                }
+
+                if (liveDots) {
+                    liveDots.innerHTML = '';
+                    liveDots.classList.toggle('hidden', !multi);
+                    liveDots.classList.toggle('flex', multi);
+                    if (multi) {
+                        mediaItems.forEach((_, idx) => {
+                            const dot = document.createElement('span');
+                            dot.className = idx === activeIndex
+                                ? 'h-1.5 w-3 rounded-full bg-primary-700 transition-all'
+                                : 'h-1.5 w-1.5 rounded-full bg-line-300 transition-all';
+                            liveDots.appendChild(dot);
+                        });
+                    }
+                }
+            };
+
             const renderActiveStage = () => {
                 if (!liveStage) return;
+
+                // Pause video sebelumnya sebelum mengganti slide
+                liveStage.querySelectorAll('video').forEach((video) => video.pause());
 
                 // Bersihkan elemen media sebelumnya, pertahankan overlay cropGrid
                 Array.from(liveStage.children).forEach((child) => {
                     if (child !== cropGrid) child.remove();
                 });
                 activeImgEl = null;
+                updateCarouselChrome();
 
                 const item = mediaItems[activeIndex];
                 if (!item) {
@@ -529,16 +610,27 @@
                     liveStage.classList.remove('cursor-grab', 'cursor-grabbing', 'touch-none');
                     const v = document.createElement('video');
                     v.src = item.url;
-                    v.muted = true;
                     v.playsInline = true;
                     v.controls = true;
-                    v.className = 'h-full w-full object-cover';
+                    v.preload = 'metadata';
+                    v.className = 'h-full w-full bg-strong object-contain';
                     liveStage.insertBefore(v, cropGrid);
                     highlightActiveThumb();
                     return;
                 }
 
-                // Gambar: aktifkan kontrol Zoom & Drag
+                if (item.isExisting) {
+                    cropControls?.classList.add('hidden');
+                    liveStage.classList.remove('cursor-grab', 'cursor-grabbing', 'touch-none');
+                    const img = document.createElement('img');
+                    img.src = item.url;
+                    img.alt = item.name || 'Preview';
+                    img.className = 'h-full w-full object-cover';
+                    liveStage.insertBefore(img, cropGrid);
+                    return;
+                }
+
+                // Gambar baru (create): aktifkan kontrol Zoom & Drag
                 cropControls?.classList.remove('hidden');
                 liveStage.classList.add('cursor-grab', 'touch-none');
 
@@ -566,6 +658,15 @@
                 }
                 highlightActiveThumb();
             };
+
+            const goToSlide = (nextIndex) => {
+                if (mediaItems.length <= 1) return;
+                activeIndex = (nextIndex + mediaItems.length) % mediaItems.length;
+                renderActiveStage();
+            };
+
+            livePrevBtn?.addEventListener('click', () => goToSlide(activeIndex - 1));
+            liveNextBtn?.addEventListener('click', () => goToSlide(activeIndex + 1));
 
             const updatePreviewRatio = () => {
                 const ratio = getSelectedRatio();
@@ -610,6 +711,13 @@
 
                 if (mediaInput) {
                     mediaInput.multiple = slug === 'carousel';
+                    if (slug === 'single_image') {
+                        mediaInput.accept = 'image/jpeg,image/png,image/webp,image/gif';
+                    } else if (slug === 'reels') {
+                        mediaInput.accept = 'video/mp4,video/quicktime,video/x-msvideo';
+                    } else {
+                        mediaInput.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/x-msvideo';
+                    }
                 }
 
                 updatePreviewRatio();
@@ -836,7 +944,7 @@
             });
 
             form.addEventListener('submit', async (event) => {
-                const hasImages = mediaItems.some((item) => item.isImage);
+                const hasImages = mediaItems.some((item) => item.isImage && !item.isExisting && item.file);
                 if (!hasImages || isExporting || !mediaInput || typeof DataTransfer === 'undefined') {
                     return;
                 }
@@ -879,6 +987,33 @@
             mediaInput?.addEventListener('change', renderPreviews);
             captionInput?.addEventListener('input', syncTextPreview);
             hashtagsInput?.addEventListener('input', syncTextPreview);
+
+            // Inisialisasi slide existing untuk mode edit (mendukung Reels & Carousel campur)
+            if (livePreviewRoot?.dataset.existingMedia) {
+                try {
+                    const existing = JSON.parse(livePreviewRoot.dataset.existingMedia);
+                    if (Array.isArray(existing) && existing.length > 0) {
+                        mediaItems = existing.map((file) => ({
+                            file: null,
+                            name: file.name,
+                            url: file.url,
+                            isImage: Boolean(file.isImage),
+                            isVideo: Boolean(file.isVideo),
+                            isExisting: true,
+                            zoom: 1,
+                            panNormX: 0,
+                            panNormY: 0,
+                            natW: 0,
+                            natH: 0,
+                            dirty: false,
+                        }));
+                        activeIndex = 0;
+                        renderActiveStage();
+                    }
+                } catch (_) {
+                    // Abaikan bila payload existing tidak valid
+                }
+            }
 
             syncTypeConstraints();
             syncTextPreview();

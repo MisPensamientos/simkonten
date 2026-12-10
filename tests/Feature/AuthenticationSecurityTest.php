@@ -19,6 +19,19 @@ class AuthenticationSecurityTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_login_page_renders_single_panel_with_password_toggle(): void
+    {
+        $response = $this->get(route('login'));
+
+        $response->assertOk()
+            ->assertSee('data-login-single-panel', false)
+            ->assertSee('Masuk ke SIMKONTEN')
+            ->assertSee('data-password-toggle', false)
+            ->assertSee('aria-pressed="false"', false)
+            ->assertDontSee('lg:grid-cols-2', false)
+            ->assertDontSee('Susun Materi');
+    }
+
     public function test_active_admin_can_login_and_session_is_regenerated(): void
     {
         $admin = $this->admin();

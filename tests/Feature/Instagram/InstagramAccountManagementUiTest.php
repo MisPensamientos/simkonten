@@ -455,20 +455,25 @@ class InstagramAccountManagementUiTest extends TestCase
     {
         Http::fake();
 
-        InstagramAccount::factory()->connected()->create([
+        $account = InstagramAccount::factory()->connected()->create([
             'user_id' => $this->admin->id,
             'username' => 'logo.row',
+            'profile_picture_url' => null,
         ]);
 
-        $response = $this->actingAs($this->admin)
-            ->get(route('admin.instagram-accounts.index'));
+        $this->actingAs($this->admin)
+            ->get(route('admin.instagram-accounts.index'))
+            ->assertOk()
+            ->assertSee('data-instagram-account-avatar', false)
+            ->assertSee('LO');
 
-        // SVG inline dari component existing — tanpa gambar eksternal.
-        $response->assertOk()
-            ->assertSee('<rect x="3" y="3" width="18" height="18" rx="5"', false)
-            ->assertSee('<circle cx="12" cy="12" r="4"', false);
+        $account->update(['profile_picture_url' => 'https://cdn.example.test/avatar-logo-row.jpg']);
 
-        $this->assertStringNotContainsString('<img', $response->getContent());
+        $this->actingAs($this->admin)
+            ->get(route('admin.instagram-accounts.index'))
+            ->assertOk()
+            ->assertSee('data-instagram-account-avatar', false)
+            ->assertSee('https://cdn.example.test/avatar-logo-row.jpg', false);
     }
 
     /*
@@ -650,7 +655,7 @@ class InstagramAccountManagementUiTest extends TestCase
         // tetap ditangani oleh action callback, bukan diperlakukan sebagai akun.
         $this->actingAs($this->admin)
             ->get(route('admin.instagram-accounts.callback'))
-            ->assertRedirect(route('admin.dashboard'))
+            ->assertRedirect(route('admin.instagram-accounts.index'))
             ->assertSessionHasErrors('instagram_connection');
     }
 

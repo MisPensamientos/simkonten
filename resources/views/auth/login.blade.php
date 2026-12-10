@@ -10,69 +10,47 @@
     @ddfsnStyles
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-canvas-50 text-navy-900 antialiased">
-    <main class="grid min-h-screen lg:grid-cols-2">
-        {{-- Left Editorial Showcase --}}
-        <section class="hidden flex-col justify-between border-r border-line-100 bg-sidebar px-14 py-12 lg:flex">
-            <a href="{{ url('/') }}" class="inline-flex items-center gap-3">
-                <span class="flex h-9 w-9 items-center justify-center rounded-full bg-primary-700 text-[13px] font-bold text-primary-foreground shadow-xs">SI</span>
-                <span class="text-[16px] font-semibold tracking-tight text-navy-900">SIMKONTEN<span class="text-accent">.</span></span>
-            </a>
+<body class="min-h-screen bg-canvas-100 text-navy-900 antialiased">
+    <main class="flex min-h-screen flex-col items-center justify-center px-5 py-10 sm:px-8">
+        <section
+            data-login-single-panel
+            aria-labelledby="login-heading"
+            class="login-panel-enter w-full max-w-md overflow-hidden rounded-surface border border-line-200 bg-surface shadow-surface"
+        >
+            <div class="h-1 w-full bg-primary-700" aria-hidden="true"></div>
 
-            <div class="max-w-lg space-y-6">
-                <h1 class="font-['Lora',serif] text-[38px] font-medium leading-[1.15] tracking-tight text-navy-900">
-                    Kelola konten Instagram dari draf hingga tayang dalam satu ruang kerja.
-                </h1>
-                <p class="max-w-md text-[14px] leading-relaxed text-soft-600">
-                    Susun materi visual, kirim tinjauan satu klik, jadwalkan publikasi otomatis, dan pantau performa Instagram tanpa berpindah alat.
-                </p>
-
-                <div class="grid grid-cols-3 gap-3 pt-2">
-                    <div class="rounded-surface border border-line-200/80 bg-surface/80 p-3.5">
-                        <x-heroicon-o-photo class="size-5 text-primary-700" aria-hidden="true" />
-                        <p class="mt-2.5 text-[13px] font-semibold text-navy-900">Susun Materi</p>
-                        <p class="mt-0.5 text-[11px] text-soft-500">Rasio 4:5, 1:1, 9:16 &amp; live preview</p>
-                    </div>
-                    <div class="rounded-surface border border-line-200/80 bg-surface/80 p-3.5">
-                        <x-heroicon-o-check-badge class="size-5 text-primary-700" aria-hidden="true" />
-                        <p class="mt-2.5 text-[13px] font-semibold text-navy-900">Tinjau Cepat</p>
-                        <p class="mt-0.5 text-[11px] text-soft-500">Setujui atau revisi dalam satu layar</p>
-                    </div>
-                    <div class="rounded-surface border border-line-200/80 bg-surface/80 p-3.5">
-                        <x-heroicon-o-paper-airplane class="size-5 text-primary-700" aria-hidden="true" />
-                        <p class="mt-2.5 text-[13px] font-semibold text-navy-900">Auto-Publish</p>
-                        <p class="mt-0.5 text-[11px] text-soft-500">Terbit langsung &amp; jadwal WITA</p>
-                    </div>
-                </div>
-            </div>
-
-            <p class="text-[12px] text-soft-500">&copy; {{ date('Y') }} SIMKONTEN · Ruang Kerja Produksi &amp; Publikasi Instagram</p>
-        </section>
-
-        {{-- Right Focused Login Surface --}}
-        <section class="flex items-center justify-center px-5 py-10 sm:px-10">
-            <div class="w-full max-w-[400px] rounded-surface border border-line-100 bg-surface p-7 shadow-surface sm:p-8">
-                <div class="mb-7 flex items-center gap-2.5 lg:hidden">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-primary-700 text-[12px] font-bold text-primary-foreground">SI</span>
+            <div class="px-6 py-8 sm:px-9 sm:py-9">
+                <a href="{{ route('login') }}" class="inline-flex items-center gap-2.5 rounded-control">
+                    <span class="flex h-9 w-9 items-center justify-center rounded-full bg-primary-700 text-[13px] font-bold text-primary-foreground">SI</span>
                     <span class="text-[15px] font-semibold tracking-tight text-navy-900">SIMKONTEN<span class="text-accent">.</span></span>
+                </a>
+
+                <div class="mt-7">
+                    <h1 id="login-heading" class="font-heading text-[28px] font-medium leading-[1.18] tracking-tight text-navy-900">
+                        Masuk ke SIMKONTEN
+                    </h1>
+                    <p class="mt-2 text-[14px] leading-relaxed text-soft-500">
+                        Masukkan email dan kata sandi akun Anda.
+                    </p>
                 </div>
 
-                <div>
-                    <h2 class="font-['Lora',serif] text-[26px] font-medium leading-tight tracking-tight text-navy-900">Masuk ke akun Anda</h2>
-                    <p class="mt-1.5 text-[13px] leading-relaxed text-soft-500">Gunakan email dan kata sandi akun SIMKONTEN Anda.</p>
-                </div>
+                @if (session('status'))
+                    <div class="mt-6" role="status">
+                        <x-ui.alert tone="success">{{ session('status') }}</x-ui.alert>
+                    </div>
+                @endif
 
                 @if ($errors->any())
-                    <div class="mt-5">
+                    <div class="mt-6" role="alert">
                         <x-ui.alert tone="danger">{{ $errors->first() }}</x-ui.alert>
                     </div>
                 @endif
 
-                <form method="POST" action="{{ route('login.store') }}" class="mt-6 space-y-4">
+                <form id="login-form" method="POST" action="{{ route('login.store') }}" class="mt-7 space-y-5">
                     @csrf
 
                     <div>
-                        <label for="email" class="block text-[12px] font-medium text-navy-800">Email</label>
+                        <label for="email" class="block text-[13px] font-medium text-navy-800">Email</label>
                         <input
                             id="email"
                             type="email"
@@ -81,43 +59,117 @@
                             required
                             autofocus
                             autocomplete="email"
-                            placeholder="nama@instansi.go.id"
-                            class="mt-1.5 block h-10 w-full rounded-control border border-line-200 bg-canvas-50 px-3 text-[13px] text-navy-900 placeholder:text-soft-400 focus:border-primary-600 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary-600/20"
+                            placeholder="nama@gmail.com"
+                            aria-invalid="{{ $errors->has('email') ? 'true' : 'false' }}"
+                            @if ($errors->has('email')) aria-describedby="email-error" @endif
+                            class="mt-1.5 block h-11 w-full rounded-control border border-line-200 bg-canvas-50 px-3.5 text-[14px] text-navy-900 placeholder:text-soft-500/75 transition focus:border-primary-700 focus:bg-surface"
                         >
                         @error('email')
-                            <p class="mt-1 text-[11px] text-danger-700">{{ $message }}</p>
+                            <p id="email-error" class="mt-1.5 text-[12px] text-danger-700">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div>
-                        <label for="password" class="block text-[12px] font-medium text-navy-800">Password</label>
-                        <input
-                            id="password"
-                            type="password"
-                            name="password"
-                            required
-                            autocomplete="current-password"
-                            placeholder="••••••••"
-                            class="mt-1.5 block h-10 w-full rounded-control border border-line-200 bg-canvas-50 px-3 text-[13px] text-navy-900 placeholder:text-soft-400 focus:border-primary-600 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary-600/20"
-                        >
+                        <label for="password" class="block text-[13px] font-medium text-navy-800">Kata sandi</label>
+                        <div class="relative mt-1.5">
+                            <input
+                                id="password"
+                                type="password"
+                                name="password"
+                                required
+                                autocomplete="current-password"
+                                placeholder="Masukkan kata sandi"
+                                aria-invalid="{{ $errors->has('password') ? 'true' : 'false' }}"
+                                @if ($errors->has('password')) aria-describedby="password-error" @endif
+                                class="block h-11 w-full rounded-control border border-line-200 bg-canvas-50 pl-3.5 pr-12 text-[14px] text-navy-900 placeholder:text-soft-500/75 transition focus:border-primary-700 focus:bg-surface"
+                            >
+                            <button
+                                type="button"
+                                data-password-toggle
+                                aria-controls="password"
+                                aria-pressed="false"
+                                aria-label="Tampilkan kata sandi"
+                                class="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-r-control text-soft-500 transition hover:text-navy-900"
+                            >
+                                <span data-eye-show>
+                                    <x-heroicon-o-eye class="size-5" aria-hidden="true" />
+                                </span>
+                                <span data-eye-hide class="hidden">
+                                    <x-heroicon-o-eye-slash class="size-5" aria-hidden="true" />
+                                </span>
+                            </button>
+                        </div>
                         @error('password')
-                            <p class="mt-1 text-[11px] text-danger-700">{{ $message }}</p>
+                            <p id="password-error" class="mt-1.5 text-[12px] text-danger-700">{{ $message }}</p>
                         @enderror
                     </div>
 
-                    <label class="flex cursor-pointer items-center gap-2 pt-0.5">
-                        <input type="checkbox" name="remember" value="1" class="h-4 w-4 rounded-[4px] border-line-300 bg-canvas-50 text-primary-700 focus:ring-primary-600/30">
-                        <span class="text-[12px] text-soft-500">Ingat saya di perangkat ini</span>
-                    </label>
+                    <div class="flex items-center">
+                        <label for="remember" class="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-[13px] text-soft-600 select-none">
+                            <input
+                                id="remember"
+                                type="checkbox"
+                                name="remember"
+                                value="1"
+                                @checked(old('remember'))
+                                class="h-4 w-4 rounded-[4px] border-line-300 bg-canvas-50 text-primary-700"
+                            >
+                            <span>Ingat saya di perangkat ini</span>
+                        </label>
+                    </div>
 
-                    <button type="submit" class="mt-1 inline-flex h-10 w-full items-center justify-center rounded-control bg-primary-700 px-4 text-[13px] font-medium text-primary-foreground transition hover:bg-primary-800">
-                        Masuk
+                    <button
+                        type="submit"
+                        data-login-submit
+                        class="inline-flex h-11 w-full items-center justify-center rounded-control bg-primary-700 px-4 text-[14px] font-medium text-primary-foreground transition hover:bg-primary-800 active:translate-y-px disabled:opacity-70"
+                    >
+                        <span data-submit-label>Masuk ke ruang kerja</span>
                     </button>
                 </form>
 
-                <p class="mt-7 text-center text-[11px] text-soft-400 lg:hidden">&copy; {{ date('Y') }} SIMKONTEN.</p>
+                <p class="mt-6 border-t border-line-100 pt-5 text-center text-[13px] text-soft-500">
+                    Belum punya akun?
+                    <a href="{{ route('register') }}" class="font-medium text-primary-700 transition hover:underline">
+                        Daftar akun
+                    </a>
+                </p>
             </div>
         </section>
+
+        <footer class="mt-6 text-center text-[12px] text-soft-500">
+            &copy; {{ date('Y') }} SIMKONTEN
+        </footer>
     </main>
+
+    <script>
+        (() => {
+            const passwordInput = document.getElementById('password');
+            const toggleButton = document.querySelector('[data-password-toggle]');
+            const eyeShow = toggleButton?.querySelector('[data-eye-show]');
+            const eyeHide = toggleButton?.querySelector('[data-eye-hide]');
+
+            if (passwordInput && toggleButton && eyeShow && eyeHide) {
+                toggleButton.addEventListener('click', () => {
+                    const isHidden = passwordInput.type === 'password';
+                    passwordInput.type = isHidden ? 'text' : 'password';
+                    toggleButton.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+                    toggleButton.setAttribute('aria-label', isHidden ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+                    eyeShow.classList.toggle('hidden', isHidden);
+                    eyeHide.classList.toggle('hidden', !isHidden);
+                });
+            }
+
+            const loginForm = document.getElementById('login-form');
+            const submitButton = loginForm?.querySelector('[data-login-submit]');
+            const submitLabel = submitButton?.querySelector('[data-submit-label]');
+
+            if (loginForm && submitButton && submitLabel) {
+                loginForm.addEventListener('submit', () => {
+                    submitButton.disabled = true;
+                    submitLabel.textContent = 'Memproses...';
+                });
+            }
+        })();
+    </script>
 </body>
 </html>

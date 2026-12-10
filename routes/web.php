@@ -23,6 +23,13 @@ Route::get('/', fn () => redirect()->route('login'))->name('home');
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.store');
 
+Route::middleware('guest')->group(function () {
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register', [AuthController::class, 'register'])
+        ->middleware('throttle:10,1')
+        ->name('register.store');
+});
+
 Route::get('/media/signed/{contentFile}', [ContentFileController::class, 'serveSigned'])
     ->name('media.temporary-signed')
     ->middleware('signed');
@@ -69,7 +76,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('review/{content}/approve', [ContentReviewController::class, 'approve'])->name('review.approve');
     Route::post('review/{content}/revision', [ContentReviewController::class, 'revision'])->name('review.revision');
 
-    Route::resource('users', UserController::class);
+    Route::resource('users', UserController::class)->except(['create', 'store']);
+    Route::post('users/{user}/approve', [UserController::class, 'approve'])->name('users.approve');
+    Route::post('users/{user}/deactivate', [UserController::class, 'deactivate'])->name('users.deactivate');
 
     Route::post('contents/{content}/schedules', [ContentScheduleController::class, 'store'])->name('contents.schedules.store');
 

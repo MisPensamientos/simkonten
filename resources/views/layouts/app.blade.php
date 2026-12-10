@@ -60,23 +60,6 @@
                     />
                 </form>
 
-                @if ($currentUser?->isAdmin())
-                    @php
-                        $igConnected = \App\Models\InstagramAccount::query()
-                            ->where('status', \App\Models\InstagramAccount::STATUS_CONNECTED)
-                            ->whereNull('superseded_at')
-                            ->exists();
-                    @endphp
-                    <a
-                        href="{{ \Illuminate\Support\Facades\Route::has('admin.instagram-accounts.index') ? route('admin.instagram-accounts.index') : '#' }}"
-                        class="hidden items-center gap-1.5 rounded-pill border border-line-200 bg-surface px-2.5 py-1 text-[11px] font-medium text-navy-800 transition hover:border-line-300 sm:inline-flex"
-                        title="{{ $igConnected ? 'Akun Instagram terhubung' : 'Belum ada akun Instagram terhubung' }}"
-                    >
-                        <span class="h-1.5 w-1.5 rounded-full {{ $igConnected ? 'bg-success-600' : 'bg-danger-600' }}" aria-hidden="true"></span>
-                        <span>IG</span>
-                    </a>
-                @endif
-
                 <a href="{{ \Illuminate\Support\Facades\Route::has($notificationRoute) ? route($notificationRoute) : '#' }}" class="relative inline-flex h-10 w-10 items-center justify-center rounded-control text-soft-500 transition hover:bg-canvas-200 hover:text-navy-900" aria-label="Notifikasi{{ $unreadNotificationCount ? ': '.$unreadNotificationCount.' belum dibaca' : '' }}">
                     <x-heroicon-o-bell class="h-[18px] w-[18px]" aria-hidden="true" />
                     @if ($unreadNotificationCount > 0)

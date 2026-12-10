@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\ActivityLog;
 use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
@@ -52,36 +52,59 @@ class UserController extends Controller
     }
 
     /**
-     * Menampilkan form tambah pengguna.
+     * Menyetujui dan mengaktifkan akun pengguna yang mendaftar mandiri, lalu mengirim notifikasi email.
      */
-    public function create()
+    public function approve(Request $request, User $user, NotificationService $notificationService)
     {
-        Gate::authorize('create', User::class);
+        Gate::authorize('update', $user);
 
-        return view('admin.users.create');
-    }
+        if ($user->is_active) {
+            return back()->with('success', "Akun '{$user->name}' sudah berstatus aktif.");
+        }
 
-    /**
-     * Menyimpan pengguna baru.
-     */
-    public function store(StoreUserRequest $request)
-    {
-        Gate::authorize('create', User::class);
-
-        $validated = $request->validated();
-        $validated['password'] = Hash::make($validated['password']);
-        $user = User::create($validated);
+        $user->forceFill([
+            'is_active' => true,
+            'email_verified_at' => $user->email_verified_at ?? now(),
+        ])->save();
 
         ActivityLog::create([
             'user_id' => $request->user()->id,
-            'activity' => 'CREATE_USER',
-            'description' => "Menambahkan pengguna baru: {$user->name} ({$user->email})",
+            'activity' => 'APPROVE_USER',
+            'description' => "Menyetujui dan mengaktifkan akun pengguna: {$user->name} ({$user->email})",
             'created_at' => now(),
         ]);
 
-        return redirect()
-            ->route('admin.users.index')
-            ->with('success', "Pengguna '{$user->name}' berhasil ditambahkan.");
+        $notificationService->send(
+            user: $user,
+            title: 'Akun SIMKONTEN Anda telah diaktifkan',
+            message: 'Selamat! Administrator telah menyetujui pendaftaran Anda. Anda sekarang dapat masuk ke SIMKONTEN menggunakan email dan kata sandi yang didaftarkan.',
+            type: 'user_account_approved',
+        );
+
+        return back()->with('success', "Akun '{$user->name}' telah disetujui dan notifikasi aktivasi dikirim ke {$user->email}.");
+    }
+
+    /**
+     * Menonaktifkan akun pengguna.
+     */
+    public function deactivate(Request $request, User $user)
+    {
+        Gate::authorize('update', $user);
+
+        if ((int) $request->user()->id === (int) $user->id) {
+            return back()->with('error', 'Anda tidak dapat menonaktifkan akun Anda sendiri.');
+        }
+
+        $user->forceFill(['is_active' => false])->save();
+
+        ActivityLog::create([
+            'user_id' => $request->user()->id,
+            'activity' => 'DEACTIVATE_USER',
+            'description' => "Menonaktifkan akun pengguna: {$user->name} ({$user->email})",
+            'created_at' => now(),
+        ]);
+
+        return back()->with('success', "Akun '{$user->name}' telah dinonaktifkan.");
     }
 
     /**

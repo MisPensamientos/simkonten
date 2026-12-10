@@ -31,7 +31,12 @@ class ContentController extends Controller
     {
         Gate::authorize('viewAny', Content::class);
 
-        $query = Content::with(['contentType', 'creator', 'latestFile'])
+        $query = Content::with([
+            'contentType',
+            'creator',
+            'latestFile',
+            'files' => fn ($q) => $q->orderByDesc('version'),
+        ])
             ->withCount('files')
             ->when($request->user()->isUser(), fn ($q) => $q->where('created_by', $request->user()->id));
 
