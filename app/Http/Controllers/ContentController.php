@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreContentRequest;
 use App\Http\Requests\UpdateContentRequest;
+use App\Jobs\ProcessUploadedVideoJob;
 use App\Models\ActivityLog;
 use App\Models\Content;
 use App\Models\ContentFile;
@@ -39,6 +40,7 @@ class ContentController extends Controller
             'creator',
             'latestFile',
             'files' => fn ($q) => $q->orderByDesc('version'),
+            'publications' => fn ($q) => $q->with('instagramAccount')->orderByDesc('id'),
         ])
             ->withCount('files')
             ->when($request->user()->isUser(), fn ($q) => $q->where('created_by', $request->user()->id));
@@ -92,7 +94,15 @@ class ContentController extends Controller
             'overdue' => (clone $statsQuery)->overdue()->count(),
         ];
 
-        return view('admin.contents.index', compact('contents', 'contentTypes', 'allStatuses', 'stats'));
+        $instagramAccounts = $request->user()->isAdmin()
+            ? InstagramAccount::query()
+                ->where('status', InstagramAccount::STATUS_CONNECTED)
+                ->whereNull('superseded_at')
+                ->orderBy('username')
+                ->get()
+            : collect();
+
+        return view('admin.contents.index', compact('contents', 'contentTypes', 'allStatuses', 'stats', 'instagramAccounts'));
     }
 
     /**
@@ -162,24 +172,22 @@ class ContentController extends Controller
                     $isVideo = str_starts_with(strtolower($mimeType), 'video/')
                         || in_array(strtolower($extension), ['mp4', 'mov', 'avi'], true);
                     $coverPath = null;
+                    $videoJobPayload = null;
 
                     if ($isVideo) {
                         $cropOpts = is_array($videoCrops[$index] ?? null) ? $videoCrops[$index] : [];
-                        $processedPath = $videoCropService->processStoredVideo(
-                            $storedPath,
-                            $aspectRatio,
-                            $cropOpts,
-                            $durationBounds['max'],
-                        );
-                        if ($processedPath !== $storedPath) {
-                            $storedPath = $processedPath;
-                            $storedPaths[] = $storedPath;
-                            $mimeType = 'video/mp4';
-                        }
 
                         $probedDuration = $videoCropService->probeDuration($storedPath);
                         if ($probedDuration !== null) {
-                            $durationError = $mediaCompatibility->validateVideoDuration($contentTypeSlug, $probedDuration);
+                            $trimStart = isset($cropOpts['trimStart']) && is_numeric($cropOpts['trimStart'])
+                                ? max(0.0, (float) $cropOpts['trimStart'])
+                                : 0.0;
+                            $trimEnd = isset($cropOpts['trimEnd']) && is_numeric($cropOpts['trimEnd']) && (float) $cropOpts['trimEnd'] > $trimStart
+                                ? min($probedDuration, (float) $cropOpts['trimEnd'])
+                                : $probedDuration;
+                            $effectiveDuration = min($durationBounds['max'], max(0.0, $trimEnd - $trimStart));
+
+                            $durationError = $mediaCompatibility->validateVideoDuration($contentTypeSlug, $effectiveDuration);
                             if ($durationError !== null) {
                                 throw ValidationException::withMessages([
                                     'media' => $durationError,
@@ -188,6 +196,11 @@ class ContentController extends Controller
                         }
 
                         $customCover = $request->file("video_covers.{$index}");
+                        $extractCover = true;
+                        $coverTime = isset($cropOpts['coverTime']) && is_numeric($cropOpts['coverTime'])
+                            ? max(0.0, (float) $cropOpts['coverTime'])
+                            : 0.0;
+
                         if ($customCover instanceof UploadedFile && $customCover->isValid()) {
                             $coverExt = $customCover->getClientOriginalExtension() ?: 'jpg';
                             $coverPath = $disk->putFileAs(
@@ -196,18 +209,18 @@ class ContentController extends Controller
                                 'cover-'.Str::random(32).'.'.$coverExt,
                             );
                             $storedPaths[] = $coverPath;
-                        } else {
-                            $coverTime = isset($cropOpts['coverTime']) && is_numeric($cropOpts['coverTime'])
-                                ? max(0.0, (float) $cropOpts['coverTime'])
-                                : 0.0;
-                            $coverPath = $videoCropService->extractCoverFrame($storedPath, $coverTime);
-                            if ($coverPath !== null) {
-                                $storedPaths[] = $coverPath;
-                            }
+                            $extractCover = false;
                         }
+
+                        $videoJobPayload = [
+                            'cropOpts' => $cropOpts,
+                            'maxDuration' => $durationBounds['max'],
+                            'extractCover' => $extractCover,
+                            'coverTime' => $coverTime,
+                        ];
                     }
 
-                    ContentFile::create([
+                    $createdFile = ContentFile::create([
                         'content_id' => $content->id,
                         'uploaded_by' => $request->user()->id,
                         'file_name' => $uploadedFile->getClientOriginalName(),
@@ -218,6 +231,17 @@ class ContentController extends Controller
                         'version' => $index + 1,
                         'uploaded_at' => now(),
                     ]);
+
+                    if ($videoJobPayload !== null) {
+                        ProcessUploadedVideoJob::dispatch(
+                            contentFileId: $createdFile->id,
+                            aspectRatio: $aspectRatio,
+                            cropOptions: $videoJobPayload['cropOpts'],
+                            maxDuration: $videoJobPayload['maxDuration'],
+                            extractCover: $videoJobPayload['extractCover'],
+                            coverTime: $videoJobPayload['coverTime'],
+                        )->afterCommit();
+                    }
                 }
 
                 ActivityLog::create([

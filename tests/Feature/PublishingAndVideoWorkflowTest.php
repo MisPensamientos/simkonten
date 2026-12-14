@@ -3,6 +3,7 @@
 use App\Models\Content;
 use App\Models\ContentFile;
 use App\Models\ContentType;
+use App\Models\InstagramAccount;
 use App\Models\Notification;
 use App\Models\Platform;
 use App\Models\Publication;
@@ -14,6 +15,7 @@ use Database\Seeders\NewsContentTypeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
@@ -229,4 +231,195 @@ test('instagram video duration bounds enforce 3s minimum and 60s story/carousel 
     expect($compatibility->validateVideoDuration('reels', 2.5))->not->toBeNull();
     expect($compatibility->validateVideoDuration('reels', 300.0))->toBeNull();
     expect($compatibility->validateVideoDuration('reels', 905.0))->not->toBeNull();
+});
+
+test('admin can batch publish contents to single or different instagram accounts and poll live card status', function () {
+    Queue::fake();
+    $this->seed(NewsContentTypeSeeder::class);
+
+    $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'is_active' => true]);
+    $single = ContentType::canonical()->where('slug', 'single_image')->firstOrFail();
+    $instagram = Platform::firstOrCreate(['slug' => 'instagram'], ['name' => 'Instagram', 'is_active' => true]);
+
+    $accA = InstagramAccount::factory()->create([
+        'user_id' => $admin->id,
+        'username' => 'akun_satu',
+        'status' => InstagramAccount::STATUS_CONNECTED,
+        'superseded_at' => null,
+    ]);
+    $accB = InstagramAccount::factory()->create([
+        'user_id' => $admin->id,
+        'username' => 'akun_dua',
+        'status' => InstagramAccount::STATUS_CONNECTED,
+        'superseded_at' => null,
+    ]);
+
+    $c1 = Content::factory()->create(['content_type_id' => $single->id, 'created_by' => $admin->id, 'status' => Content::STATUS_APPROVED]);
+    $c2 = Content::factory()->create(['content_type_id' => $single->id, 'created_by' => $admin->id, 'status' => Content::STATUS_APPROVED]);
+
+    foreach ([$c1, $c2] as $idx => $c) {
+        ContentFile::create([
+            'content_id' => $c->id,
+            'uploaded_by' => $admin->id,
+            'file_name' => "photo-{$idx}.jpg",
+            'file_path' => "https://cdn.example.test/photo-{$idx}.jpg",
+            'file_type' => 'image/jpeg',
+            'file_size' => 100000,
+            'version' => 1,
+            'uploaded_at' => now(),
+        ]);
+    }
+
+    // Mode per_content: beda akun per konten
+    $this->actingAs($admin)
+        ->post(route('admin.contents.publish.batch'), [
+            'mode' => 'per_content',
+            'content_ids' => [$c1->id, $c2->id],
+            'account_map' => [
+                $c1->id => $accA->id,
+                $c2->id => $accB->id,
+            ],
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $this->assertDatabaseHas('publications', [
+        'content_id' => $c1->id,
+        'platform_id' => $instagram->id,
+        'instagram_account_id' => $accA->id,
+        'status' => Publication::STATUS_PENDING,
+    ]);
+    $this->assertDatabaseHas('publications', [
+        'content_id' => $c2->id,
+        'platform_id' => $instagram->id,
+        'instagram_account_id' => $accB->id,
+        'status' => Publication::STATUS_PENDING,
+    ]);
+
+    // Live polling endpoint untuk badge kartu
+    $this->actingAs($admin)
+        ->getJson(route('admin.contents.publications.batch-status', ['ids' => "{$c1->id},{$c2->id}"]))
+        ->assertOk()
+        ->assertJsonPath('has_active_job', true)
+        ->assertJsonPath("items.{$c1->id}.pub_status", 'pending')
+        ->assertJsonPath("items.{$c1->id}.account_username", '@akun_satu')
+        ->assertJsonPath("items.{$c2->id}.account_username", '@akun_dua');
+});
+
+test('admin can batch schedule contents from Jadwal page with chosen instagram account', function () {
+    $this->seed(NewsContentTypeSeeder::class);
+
+    $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'is_active' => true]);
+    $single = ContentType::canonical()->where('slug', 'single_image')->firstOrFail();
+    $acc = InstagramAccount::factory()->create([
+        'user_id' => $admin->id,
+        'username' => 'akun_jadwal',
+        'status' => InstagramAccount::STATUS_CONNECTED,
+        'superseded_at' => null,
+    ]);
+    $content = Content::factory()->create([
+        'content_type_id' => $single->id,
+        'created_by' => $admin->id,
+        'status' => Content::STATUS_APPROVED,
+        'scheduled_at' => null,
+    ]);
+
+    $futureWita = now('Asia/Makassar')->addDays(2)->format('Y-m-d\TH:i');
+
+    $this->actingAs($admin)
+        ->post(route('admin.calendar.schedule'), [
+            'content_ids' => [$content->id],
+            'mode' => 'single',
+            'instagram_account_id' => $acc->id,
+            'new_scheduled_at' => $futureWita,
+            'reason' => 'Tayang pagi WITA',
+        ])
+        ->assertRedirect(route('admin.calendar'))
+        ->assertSessionHas('success');
+
+    $content->refresh();
+    expect($content->scheduled_at)->not->toBeNull();
+    $this->assertDatabaseHas('publications', [
+        'content_id' => $content->id,
+        'instagram_account_id' => $acc->id,
+        'status' => Publication::STATUS_DRAFT,
+    ]);
+
+    // Auto-refresh JSON status endpoint untuk halaman Jadwal
+    $this->actingAs($admin)
+        ->getJson(route('admin.calendar.status', [
+            'year' => now('Asia/Makassar')->addDays(2)->year,
+            'month' => now('Asia/Makassar')->addDays(2)->month,
+        ]))
+        ->assertOk()
+        ->assertJsonPath("items.{$content->id}.content_status", Content::STATUS_APPROVED)
+        ->assertJsonPath("items.{$content->id}.pub_status", Publication::STATUS_DRAFT);
+});
+
+test('published contents display Buka di Instagram link on index cards, detail page, and batch status', function () {
+    $this->seed(NewsContentTypeSeeder::class);
+
+    $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'is_active' => true]);
+    $reels = ContentType::canonical()->where('slug', 'reels')->firstOrFail();
+    $instagram = Platform::firstOrCreate(['slug' => 'instagram'], ['name' => 'Instagram', 'is_active' => true]);
+    $acc = InstagramAccount::factory()->create([
+        'user_id' => $admin->id,
+        'username' => 'narvianews',
+        'status' => InstagramAccount::STATUS_CONNECTED,
+        'superseded_at' => null,
+    ]);
+
+    $published = Content::factory()->create([
+        'content_type_id' => $reels->id,
+        'created_by' => $admin->id,
+        'status' => Content::STATUS_PUBLISHED,
+        'title' => 'Reels Terbit Uji',
+    ]);
+
+    Publication::create([
+        'content_id' => $published->id,
+        'platform_id' => $instagram->id,
+        'instagram_account_id' => $acc->id,
+        'status' => Publication::STATUS_PUBLISHED,
+        'external_post_id' => '17970229610982160',
+        'publication_url' => 'https://www.instagram.com/reel/Dg6zrnTijvi/',
+        'published_at' => now(),
+        'published_via' => 'composio',
+    ]);
+
+    $draft = Content::factory()->create([
+        'content_type_id' => $reels->id,
+        'created_by' => $admin->id,
+        'status' => Content::STATUS_DRAFT,
+        'title' => 'Reels Draf Uji',
+    ]);
+
+    $indexResponse = $this->actingAs($admin)
+        ->get(route('admin.contents.index'))
+        ->assertOk()
+        ->assertSee('https://www.instagram.com/reel/Dg6zrnTijvi/')
+        ->assertSee('aria-label="Buka di Instagram"', false)
+        ->assertSee('<span class="sr-only">Buka di Instagram</span>', false);
+
+    $indexHtml = $indexResponse->getContent();
+    expect(substr_count($indexHtml, 'aria-label="Buka di Instagram"'))->toBe(2);
+    expect(substr_count($indexHtml, 'https://www.instagram.com/reel/Dg6zrnTijvi/'))->toBe(1);
+
+    $this->actingAs($admin)
+        ->get(route('admin.contents.show', $published))
+        ->assertOk()
+        ->assertSee('https://www.instagram.com/reel/Dg6zrnTijvi/')
+        ->assertSee('Buka di Instagram')
+        ->assertSee('@narvianews');
+
+    $this->actingAs($admin)
+        ->get(route('admin.contents.show', $draft))
+        ->assertOk()
+        ->assertDontSee('Buka di Instagram');
+
+    $this->actingAs($admin)
+        ->getJson(route('admin.contents.publications.batch-status', ['ids' => "{$published->id},{$draft->id}"]))
+        ->assertOk()
+        ->assertJsonPath("items.{$published->id}.publication_url", 'https://www.instagram.com/reel/Dg6zrnTijvi/')
+        ->assertJsonPath("items.{$draft->id}.publication_url", null);
 });

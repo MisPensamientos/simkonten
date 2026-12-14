@@ -446,8 +446,41 @@
                             </div>
                         </div>
 
-                        {{-- Kontrol Khusus Video: Framing Rasio, Potong Durasi, & Pilih Cover --}}
+                        {{-- Kontrol Khusus Video: Pemutar, Framing Rasio, Potong Durasi, & Pilih Cover --}}
                         <div data-video-controls class="hidden space-y-3 border-t border-line-100 bg-canvas-50/90 px-3 py-3 text-[11px]">
+                            {{-- Pemutar Video Eksternal (Bebas Terpotong) --}}
+                            <div class="flex items-center gap-2 rounded-control border border-line-200 bg-surface px-2.5 py-1.5">
+                                <button
+                                    type="button"
+                                    data-video-play-toggle
+                                    aria-label="Putar atau jeda video"
+                                    class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-700 text-primary-foreground transition hover:bg-primary-800"
+                                >
+                                    <x-heroicon-s-play data-video-icon="play" class="size-3.5" aria-hidden="true" />
+                                    <x-heroicon-s-pause data-video-icon="pause" class="hidden size-3.5" aria-hidden="true" />
+                                </button>
+                                <span data-video-player-time class="shrink-0 text-[10px] font-medium tabular-nums text-navy-900">00:00 / 00:00</span>
+                                <input
+                                    type="range"
+                                    min="0"
+                                    max="100"
+                                    step="0.1"
+                                    value="0"
+                                    data-video-player-seek
+                                    aria-label="Geser posisi pemutaran video"
+                                    class="h-1.5 min-w-0 flex-1 cursor-pointer accent-primary-700"
+                                />
+                                <button
+                                    type="button"
+                                    data-video-mute-toggle
+                                    aria-label="Bisukan atau aktifkan suara"
+                                    class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-soft-500 transition hover:bg-canvas-100 hover:text-navy-900"
+                                >
+                                    <x-heroicon-o-speaker-wave data-video-icon="unmuted" class="size-4" aria-hidden="true" />
+                                    <x-heroicon-o-speaker-x-mark data-video-icon="muted" class="hidden size-4" aria-hidden="true" />
+                                </button>
+                            </div>
+
                             <div class="space-y-1.5">
                                 <div class="flex items-center justify-between">
                                     <span class="font-semibold text-navy-900">Crop rasio video</span>
@@ -456,10 +489,12 @@
                                 <div class="flex items-center gap-2">
                                     <span class="text-soft-600">Zoom</span>
                                     <input type="range" min="1" max="2.5" step="0.05" value="1" data-video-zoom-slider aria-label="Zoom video" class="h-1.5 flex-1 cursor-pointer accent-primary-700" />
-                                    <button type="button" data-video-pan-left aria-label="Geser kiri" class="inline-flex h-6 w-6 items-center justify-center rounded-control border border-line-200 bg-surface text-navy-900 hover:bg-canvas-100">←</button>
-                                    <button type="button" data-video-pan-right aria-label="Geser kanan" class="inline-flex h-6 w-6 items-center justify-center rounded-control border border-line-200 bg-surface text-navy-900 hover:bg-canvas-100">→</button>
-                                    <button type="button" data-video-crop-reset class="rounded-control border border-line-200 bg-surface px-2 py-0.5 font-medium text-soft-600 hover:bg-canvas-100 hover:text-navy-900">Reset</button>
+                                    <button type="button" data-video-crop-reset class="inline-flex items-center gap-1 rounded-control border border-line-200 bg-surface px-2 py-0.5 font-medium text-soft-600 hover:bg-canvas-100 hover:text-navy-900">
+                                        <x-heroicon-o-arrow-path class="size-3" aria-hidden="true" />
+                                        Reset posisi
+                                    </button>
                                 </div>
+                                <p class="text-[10px] text-soft-500">Geser video langsung di atas kanvas untuk mengatur posisi.</p>
                             </div>
 
                             <div class="space-y-2 border-t border-line-100 pt-2.5">
@@ -606,10 +641,16 @@
             const videoCropsInput = form.querySelector('[data-video-crops-input]');
             const videoCoverInputsWrap = form.querySelector('[data-video-cover-inputs]');
             const videoControls = form.querySelector('[data-video-controls]');
+            const videoPlayToggleBtn = form.querySelector('[data-video-play-toggle]');
+            const videoPlayIcon = videoPlayToggleBtn?.querySelector('[data-video-icon="play"]');
+            const videoPauseIcon = videoPlayToggleBtn?.querySelector('[data-video-icon="pause"]');
+            const videoPlayerTime = form.querySelector('[data-video-player-time]');
+            const videoPlayerSeek = form.querySelector('[data-video-player-seek]');
+            const videoMuteToggleBtn = form.querySelector('[data-video-mute-toggle]');
+            const videoUnmutedIcon = videoMuteToggleBtn?.querySelector('[data-video-icon="unmuted"]');
+            const videoMutedIcon = videoMuteToggleBtn?.querySelector('[data-video-icon="muted"]');
             const videoZoomSlider = form.querySelector('[data-video-zoom-slider]');
             const videoZoomLabel = form.querySelector('[data-video-zoom-label]');
-            const videoPanLeftBtn = form.querySelector('[data-video-pan-left]');
-            const videoPanRightBtn = form.querySelector('[data-video-pan-right]');
             const videoCropResetBtn = form.querySelector('[data-video-crop-reset]');
             const trimTrack = form.querySelector('[data-trim-track]');
             const trimWindow = form.querySelector('[data-trim-window]');
@@ -764,11 +805,35 @@
 
             const applyActiveVideoTransform = () => {
                 const item = mediaItems[activeIndex];
-                if (!item || !item.isVideo || !activeVideoEl) return;
+                if (!item || !item.isVideo || !activeVideoEl || !liveStage) return;
+
+                const stageW = liveStage.clientWidth || 320;
+                const stageH = liveStage.clientHeight || 400;
+                const natW = item.natW || activeVideoEl.videoWidth || stageW;
+                const natH = item.natH || activeVideoEl.videoHeight || stageH;
+                item.natW = natW;
+                item.natH = natH;
+
                 const z = Math.max(1, Math.min(2.5, Number(item.zoom || 1)));
-                const px = Math.max(-0.4, Math.min(0.4, Number(item.panNormX || 0))) * 100;
-                const py = Math.max(-0.4, Math.min(0.4, Number(item.panNormY || 0))) * 100;
-                activeVideoEl.style.transform = `scale(${z}) translate(${px}%, ${py}%)`;
+                const baseScale = Math.max(stageW / natW, stageH / natH);
+                const displayW = natW * baseScale * z;
+                const displayH = natH * baseScale * z;
+
+                const maxOffsetX = Math.max(0, (displayW - stageW) / 2);
+                const maxOffsetY = Math.max(0, (displayH - stageH) / 2);
+
+                const rawOffsetX = (item.panNormX || 0) * stageW;
+                const rawOffsetY = (item.panNormY || 0) * stageH;
+                const clampedX = Math.max(-maxOffsetX, Math.min(maxOffsetX, rawOffsetX));
+                const clampedY = Math.max(-maxOffsetY, Math.min(maxOffsetY, rawOffsetY));
+
+                item.panNormX = stageW > 0 ? clampedX / stageW : 0;
+                item.panNormY = stageH > 0 ? clampedY / stageH : 0;
+
+                activeVideoEl.style.width = `${displayW}px`;
+                activeVideoEl.style.height = `${displayH}px`;
+                activeVideoEl.style.transform = `translate(calc(-50% + ${clampedX}px), calc(-50% + ${clampedY}px))`;
+
                 if (videoZoomSlider) videoZoomSlider.value = String(z);
                 if (videoZoomLabel) videoZoomLabel.textContent = `${Math.round(z * 100)}%`;
                 syncVideoCropsPayload();
@@ -834,6 +899,27 @@
                 }
             };
 
+            const syncVideoPlayerUI = () => {
+                const v = activeVideoEl;
+                const item = mediaItems[activeIndex];
+                const isPaused = !v || v.paused;
+                const isMuted = Boolean(v?.muted);
+                const dur = Number(item?.duration || v?.duration || 0);
+                const cur = Number(v?.currentTime || 0);
+
+                videoPlayIcon?.classList.toggle('hidden', !isPaused);
+                videoPauseIcon?.classList.toggle('hidden', isPaused);
+                videoUnmutedIcon?.classList.toggle('hidden', isMuted);
+                videoMutedIcon?.classList.toggle('hidden', !isMuted);
+
+                if (videoPlayerTime) {
+                    videoPlayerTime.textContent = `${formatTimecode(cur)} / ${formatTimecode(dur)}`;
+                }
+                if (videoPlayerSeek && dur > 0) {
+                    videoPlayerSeek.max = String(dur);
+                    videoPlayerSeek.value = String(Math.min(dur, cur));
+                }
+            };
             const updateVideoControlsUI = () => {
                 const item = mediaItems[activeIndex];
                 if (!item || !item.isVideo || item.isExisting) {
@@ -890,6 +976,7 @@
                 }
 
                 applyActiveVideoTransform();
+                syncVideoPlayerUI();
             };
 
             const renderActiveStage = () => {
@@ -920,23 +1007,35 @@
 
                 if (item.isVideo) {
                     cropControls?.classList.add('hidden');
-                    liveStage.classList.remove('cursor-grab', 'cursor-grabbing', 'touch-none');
+                    liveStage.classList.add('cursor-grab', 'touch-none');
+                    liveStage.classList.remove('cursor-grabbing');
                     const v = document.createElement('video');
                     v.src = item.url;
                     v.playsInline = true;
-                    v.controls = true;
+                    v.controls = false;
                     v.preload = 'metadata';
-                    v.className = 'h-full w-full bg-strong object-cover transition-transform duration-100';
+                    v.draggable = false;
+                    v.className = 'pointer-events-none absolute left-1/2 top-1/2 max-w-none select-none bg-strong';
                     v.addEventListener('loadedmetadata', () => {
                         if (!item.duration && Number.isFinite(v.duration)) {
                             item.duration = Math.round(v.duration * 10) / 10;
+                        }
+                        if (v.videoWidth && v.videoHeight) {
+                            item.natW = v.videoWidth;
+                            item.natH = v.videoHeight;
                         }
                         enforceVideoDurationBounds(item, { notify: true });
                         updateVideoControlsUI();
                         evaluateMediaCompatibility();
                     });
                     v.addEventListener('loadeddata', drawVideoCoverFrame);
-                    v.addEventListener('seeked', drawVideoCoverFrame);
+                    v.addEventListener('seeked', () => {
+                        drawVideoCoverFrame();
+                        syncVideoPlayerUI();
+                    });
+                    v.addEventListener('play', syncVideoPlayerUI);
+                    v.addEventListener('pause', syncVideoPlayerUI);
+                    v.addEventListener('ended', syncVideoPlayerUI);
                     v.addEventListener('timeupdate', () => {
                         const dur = Number(item.duration || v.duration || 0);
                         const start = Number(item.trimStart ?? 0);
@@ -948,6 +1047,7 @@
                             const pct = Math.max(0, Math.min(100, (v.currentTime / dur) * 100));
                             trimPlayhead.style.left = `${pct}%`;
                         }
+                        syncVideoPlayerUI();
                     });
                     activeVideoEl = v;
                     liveStage.insertBefore(v, cropGrid);
@@ -1025,7 +1125,10 @@
                     });
                 }
 
-                requestAnimationFrame(() => applyActiveImageTransform());
+                requestAnimationFrame(() => {
+                    applyActiveImageTransform();
+                    applyActiveVideoTransform();
+                });
             };
 
             const syncTypeConstraints = () => {
@@ -1320,27 +1423,71 @@
                 dirty: false,
             });
 
+            const MAX_MEDIA_BYTES = 50 * 1024 * 1024; // 50 MB
+            const MAX_COVER_BYTES = 10 * 1024 * 1024; // 10 MB
+
+            const filterValidSizeFiles = (files, maxBytes = MAX_MEDIA_BYTES, maxLabel = '50 MB') => {
+                const accepted = [];
+                const rejected = [];
+
+                files.forEach((file) => {
+                    if (file.size > maxBytes) {
+                        rejected.push(file);
+                    } else {
+                        accepted.push(file);
+                    }
+                });
+
+                if (rejected.length > 0) {
+                    const first = rejected[0];
+                    const sizeMb = (first.size / (1024 * 1024)).toFixed(1);
+                    const msg = rejected.length === 1
+                        ? `File "${first.name}" (${sizeMb} MB) melebihi batas maksimal ${maxLabel} dan langsung ditolak.`
+                        : `${rejected.length} file melebihi batas maksimal ${maxLabel} (termasuk "${first.name}", ${sizeMb} MB) dan langsung ditolak.`;
+
+                    window.simkontenToast?.show({
+                        key: 'media-size-limit',
+                        tone: 'danger',
+                        title: `Ukuran file melebihi ${maxLabel}`,
+                        message: msg,
+                        duration: 7000,
+                    });
+                }
+
+                return accepted;
+            };
+
             const renderPreviews = () => {
                 if (!mediaInput) return;
+                const rawFiles = Array.from(mediaInput.files || []).slice(0, 5);
+                const validFiles = filterValidSizeFiles(rawFiles, MAX_MEDIA_BYTES, '50 MB');
+
+                if (validFiles.length === 0) {
+                    mediaInput.value = '';
+                    syncMediaInputFiles();
+                    return;
+                }
+
                 mediaItems.forEach((m) => {
                     if (m.url && !m.isExisting) URL.revokeObjectURL(m.url);
                     if (m.customCoverUrl) URL.revokeObjectURL(m.customCoverUrl);
                 });
-                const files = Array.from(mediaInput.files || []).slice(0, 5);
-                mediaItems = files.map(createMediaItemFromFile);
+                mediaItems = validFiles.map(createMediaItemFromFile);
                 activeIndex = 0;
                 if (videoCoverInputsWrap) videoCoverInputsWrap.innerHTML = '';
+                syncMediaInputFiles();
                 rebuildPreviewGrid();
             };
 
             addSlideInput?.addEventListener('change', () => {
-                const extraFiles = Array.from(addSlideInput.files || []);
+                const rawExtra = Array.from(addSlideInput.files || []);
+                addSlideInput.value = '';
+                const extraFiles = filterValidSizeFiles(rawExtra, MAX_MEDIA_BYTES, '50 MB');
                 if (!extraFiles.length) return;
                 const remaining = Math.max(0, 5 - mediaItems.length);
                 extraFiles.slice(0, remaining).forEach((file) => {
                     mediaItems.push(createMediaItemFromFile(file));
                 });
-                addSlideInput.value = '';
                 syncMediaInputFiles();
                 activeIndex = Math.max(0, mediaItems.length - 1);
                 rebuildPreviewGrid();
@@ -1348,8 +1495,13 @@
 
             replaceSlideInput?.addEventListener('change', () => {
                 const nextFile = replaceSlideInput.files?.[0];
+                replaceSlideInput.value = '';
                 if (!nextFile || replaceTargetIndex === null || !mediaItems[replaceTargetIndex]) {
-                    replaceSlideInput.value = '';
+                    replaceTargetIndex = null;
+                    return;
+                }
+                const valid = filterValidSizeFiles([nextFile], MAX_MEDIA_BYTES, '50 MB');
+                if (!valid.length) {
                     replaceTargetIndex = null;
                     return;
                 }
@@ -1357,9 +1509,8 @@
                 if (oldItem.url && !oldItem.isExisting) URL.revokeObjectURL(oldItem.url);
                 if (oldItem.customCoverUrl) URL.revokeObjectURL(oldItem.customCoverUrl);
 
-                mediaItems[replaceTargetIndex] = createMediaItemFromFile(nextFile);
+                mediaItems[replaceTargetIndex] = createMediaItemFromFile(valid[0]);
                 activeIndex = replaceTargetIndex;
-                replaceSlideInput.value = '';
                 replaceTargetIndex = null;
                 syncMediaInputFiles();
                 rebuildVideoCoverInputs();
@@ -1379,16 +1530,18 @@
                 rebuildPreviewGrid();
             });
 
-            // Interaksi Drag (Pointer Events) pada Live Stage
+            // Interaksi Drag (Pointer Events) pada Live Stage (Gambar & Video)
             liveStage?.addEventListener('pointerdown', (event) => {
                 const item = mediaItems[activeIndex];
-                if (!item || !item.isImage || !activeImgEl) return;
+                if (!item || item.isExisting) return;
+                if (item.isImage && !activeImgEl) return;
+                if (item.isVideo && !activeVideoEl) return;
 
                 isDragging = true;
                 dragStartX = event.clientX;
                 dragStartY = event.clientY;
-                startOffsetX = item.panNormX * (liveStage.clientWidth || 1);
-                startOffsetY = item.panNormY * (liveStage.clientHeight || 1);
+                startOffsetX = (item.panNormX || 0) * (liveStage.clientWidth || 1);
+                startOffsetY = (item.panNormY || 0) * (liveStage.clientHeight || 1);
 
                 liveStage.classList.remove('cursor-grab');
                 liveStage.classList.add('cursor-grabbing');
@@ -1400,22 +1553,29 @@
             liveStage?.addEventListener('pointermove', (event) => {
                 if (!isDragging) return;
                 const item = mediaItems[activeIndex];
-                if (!item || !item.isImage) return;
+                if (!item || (!item.isImage && !item.isVideo)) return;
 
-                const stageW = liveStage.clientWidth || 1;
-                const stageH = liveStage.clientHeight || 1;
                 const dx = event.clientX - dragStartX;
                 const dy = event.clientY - dragStartY;
+                const stageW = liveStage.clientWidth || 1;
+                const stageH = liveStage.clientHeight || 1;
 
                 item.panNormX = (startOffsetX + dx) / stageW;
                 item.panNormY = (startOffsetY + dy) / stageH;
                 item.dirty = true;
-                applyActiveImageTransform();
+                if (item.isImage) {
+                    applyActiveImageTransform();
+                } else {
+                    applyActiveVideoTransform();
+                }
             });
 
-            const endDrag = () => {
+            const endDrag = (event) => {
                 if (!isDragging) return;
                 isDragging = false;
+                if (event?.pointerId !== undefined && liveStage?.hasPointerCapture(event.pointerId)) {
+                    liveStage.releasePointerCapture(event.pointerId);
+                }
                 liveStage?.classList.remove('cursor-grabbing');
                 liveStage?.classList.add('cursor-grab');
                 cropGrid?.classList.remove('opacity-100');
@@ -1425,15 +1585,21 @@
             liveStage?.addEventListener('pointerup', endDrag);
             liveStage?.addEventListener('pointercancel', endDrag);
 
-            // Mouse wheel zoom pada stage gambar
+            // Mouse wheel zoom pada stage gambar & video
             liveStage?.addEventListener('wheel', (event) => {
                 const item = mediaItems[activeIndex];
-                if (!item || !item.isImage) return;
+                if (!item || item.isExisting || (!item.isImage && !item.isVideo)) return;
                 event.preventDefault();
-                const delta = event.deltaY < 0 ? 0.1 : -0.1;
-                item.zoom = clampZoom(item.zoom + delta);
-                item.dirty = true;
-                applyActiveImageTransform();
+                if (item.isImage) {
+                    const delta = event.deltaY < 0 ? 0.1 : -0.1;
+                    item.zoom = clampZoom(item.zoom + delta);
+                    item.dirty = true;
+                    applyActiveImageTransform();
+                } else {
+                    const delta = event.deltaY < 0 ? 0.1 : -0.1;
+                    item.zoom = Math.max(1, Math.min(2.5, Math.round(((item.zoom || 1) + delta) * 100) / 100));
+                    applyActiveVideoTransform();
+                }
             }, { passive: false });
 
             // Slider & tombol +/-/Reset
@@ -1471,25 +1637,39 @@
                 applyActiveImageTransform();
             });
 
-            // Kontrol Framing, Trim Durasi, & Cover Khusus Video
+            // Kontrol Pemutar, Framing, Trim Durasi, & Cover Khusus Video
+            videoPlayToggleBtn?.addEventListener('click', () => {
+                const v = activeVideoEl;
+                const item = mediaItems[activeIndex];
+                if (!v || !item || !item.isVideo) return;
+                if (v.paused) {
+                    const start = Number(item.trimStart ?? 0);
+                    const end = Number(item.trimEnd ?? item.duration ?? 0);
+                    if (v.currentTime < start || (end > start && v.currentTime >= end)) {
+                        v.currentTime = start;
+                    }
+                    v.play().catch(() => {});
+                } else {
+                    v.pause();
+                }
+            });
+
+            videoPlayerSeek?.addEventListener('input', () => {
+                if (!activeVideoEl) return;
+                activeVideoEl.currentTime = parseFloat(videoPlayerSeek.value) || 0;
+                syncVideoPlayerUI();
+            });
+
+            videoMuteToggleBtn?.addEventListener('click', () => {
+                if (!activeVideoEl) return;
+                activeVideoEl.muted = !activeVideoEl.muted;
+                syncVideoPlayerUI();
+            });
+
             videoZoomSlider?.addEventListener('input', () => {
                 const item = mediaItems[activeIndex];
                 if (!item || !item.isVideo) return;
                 item.zoom = Math.max(1, Math.min(2.5, parseFloat(videoZoomSlider.value) || 1));
-                applyActiveVideoTransform();
-            });
-
-            videoPanLeftBtn?.addEventListener('click', () => {
-                const item = mediaItems[activeIndex];
-                if (!item || !item.isVideo) return;
-                item.panNormX = Math.max(-0.4, (item.panNormX || 0) - 0.08);
-                applyActiveVideoTransform();
-            });
-
-            videoPanRightBtn?.addEventListener('click', () => {
-                const item = mediaItems[activeIndex];
-                if (!item || !item.isVideo) return;
-                item.panNormX = Math.min(0.4, (item.panNormX || 0) + 0.08);
                 applyActiveVideoTransform();
             });
 
@@ -1594,7 +1774,10 @@
             videoCoverPicker?.addEventListener('change', () => {
                 const item = mediaItems[activeIndex];
                 const coverFile = videoCoverPicker.files?.[0];
+                videoCoverPicker.value = '';
                 if (!item || !item.isVideo || !coverFile || !videoCoverInputsWrap) return;
+                const validCover = filterValidSizeFiles([coverFile], MAX_COVER_BYTES, '10 MB');
+                if (!validCover.length) return;
 
                 if (item.customCoverUrl) URL.revokeObjectURL(item.customCoverUrl);
                 item.customCoverFile = coverFile;
@@ -1715,7 +1898,10 @@
                 form.submit();
             });
 
-            window.addEventListener('resize', () => applyActiveImageTransform());
+            window.addEventListener('resize', () => {
+                applyActiveImageTransform();
+                applyActiveVideoTransform();
+            });
 
             const syncTextPreview = () => {
                 if (liveCaption && captionInput) {

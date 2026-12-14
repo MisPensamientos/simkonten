@@ -7,5 +7,5 @@
     <span class="text-soft-500">Konten</span>
 @endsection
 @section('content')
-    <x-content-list :is-admin="auth()->user()->isAdmin()" :contents="$contents" :content-types="$contentTypes" :all-statuses="$allStatuses" :stats="$stats" />
+    <x-content-list :is-admin="auth()->user()->isAdmin()" :contents="$contents" :content-types="$contentTypes" :all-statuses="$allStatuses" :stats="$stats" :instagram-accounts="$instagramAccounts" />
 @endsection

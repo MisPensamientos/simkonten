@@ -17,10 +17,35 @@
     $canEdit = in_array($content->status, ['DRAFT', 'REVISION'], true) && ($isAdmin || $isCreator);
     $canDelete = auth()->user()?->can('delete', $content) ?? false;
     $canSubmit = $isCreator && in_array($content->status, ['DRAFT', 'REVISION'], true);
-    $canPublish = $isAdmin && $content->status === 'APPROVED';
+    $latestPub = $content->relationLoaded('publications') ? $content->publications->first() : null;
+    $publishedPub = $content->relationLoaded('publications')
+        ? $content->publications->first(fn ($pub) => $pub->status === \App\Models\Publication::STATUS_PUBLISHED && filled($pub->publication_url))
+        : null;
+    $pubStatus = $latestPub?->status;
+    $isPublishedCard = $content->status === \App\Models\Content::STATUS_PUBLISHED || $pubStatus === \App\Models\Publication::STATUS_PUBLISHED;
+    $instagramUrl = $isPublishedCard ? $publishedPub?->publication_url : null;
+    $canPublish = $isAdmin && ($content->status === 'APPROVED' || $pubStatus === 'failed');
+    $filesForSig = $content->relationLoaded('files') && $content->files->isNotEmpty()
+        ? $content->files->values()
+        : collect($latestFile ? [$latestFile] : []);
+    $mediaSig = md5($filesForSig->map(
+        fn ($f) => $f->id.'|'.$f->file_path.'|'.$f->cover_path.'|'.$f->file_size
+    )->implode(';'));
+    $isRecentVideoProcessing = $filesForSig->contains(
+        fn ($f) => $f->isVideo() && $f->uploaded_at?->gt(now()->subSeconds(35))
+    );
 @endphp
 
-<article data-content-card="{{ $content->id }}" class="group relative flex h-full flex-col overflow-hidden rounded-surface border border-line-100 bg-surface shadow-surface transition duration-150 hover:-translate-y-0.5 hover:border-line-300 focus-within:ring-2 focus-within:ring-primary-600/40">
+<article
+    data-content-card="{{ $content->id }}"
+    data-content-status="{{ $content->status }}"
+    data-content-title="{{ $content->title }}"
+    data-pub-status="{{ $pubStatus ?? '' }}"
+    data-media-sig="{{ $mediaSig }}"
+    data-video-processing="{{ $isRecentVideoProcessing ? '1' : '0' }}"
+    data-has-schedule="{{ $content->scheduled_at ? '1' : '0' }}"
+    class="group relative flex h-full flex-col overflow-hidden rounded-surface border border-line-100 bg-surface shadow-surface transition duration-150 hover:-translate-y-0.5 hover:border-line-300 focus-within:ring-2 focus-within:ring-primary-600/40"
+>
     {{-- Bingkai Media Seragam (aspect-[4/5]) agar grid konsisten tanpa lubang --}}
     <div
         @if ($hasCarouselControls) data-card-carousel @endif
@@ -40,14 +65,15 @@
                             class="h-full w-full object-cover transition duration-200 group-hover:scale-[1.02]"
                         />
                     @elseif ($slideFile->isVideo())
-                        <div class="h-full w-full bg-strong pb-[4.25rem]">
+                        <div class="flex h-full w-full items-center justify-center bg-strong pb-[4.25rem]">
                             <video
-                                src="{{ $slideFile->previewUrl() }}"
-                                @if ($slideFile->coverUrl()) poster="{{ $slideFile->coverUrl() }}" @endif
+                                data-card-video="{{ $slideFile->id }}"
+                                src="{{ $slideFile->previewUrl() }}?v={{ $slideFile->file_size }}"
+                                @if ($slideFile->coverUrl()) poster="{{ $slideFile->coverUrl() }}?v={{ md5((string) $slideFile->cover_path) }}" @endif
                                 controls
                                 playsinline
                                 preload="metadata"
-                                class="h-full w-full object-cover"
+                                class="h-full w-full bg-strong object-contain"
                             ></video>
                         </div>
                     @else
@@ -84,14 +110,15 @@
                 class="h-full w-full object-cover transition duration-200 group-hover:scale-[1.02]"
             />
         @elseif ($latestFile && $latestFile->isVideo())
-            <div class="h-full w-full bg-strong pb-[4.25rem]">
+            <div class="flex h-full w-full items-center justify-center bg-strong pb-[4.25rem]">
                 <video
-                    src="{{ $latestFile->previewUrl() }}"
-                    @if ($latestFile->coverUrl()) poster="{{ $latestFile->coverUrl() }}" @endif
+                    data-card-video="{{ $latestFile->id }}"
+                    src="{{ $latestFile->previewUrl() }}?v={{ $latestFile->file_size }}"
+                    @if ($latestFile->coverUrl()) poster="{{ $latestFile->coverUrl() }}?v={{ md5((string) $latestFile->cover_path) }}" @endif
                     controls
                     playsinline
                     preload="metadata"
-                    class="h-full w-full object-cover"
+                    class="h-full w-full bg-strong object-contain"
                 ></video>
             </div>
         @else
@@ -119,10 +146,41 @@
                         />
                     </label>
                 @endif
-                <x-status-badge :status="$content->status" class="shadow-surface" />
+                <span data-card-status-slot class="pointer-events-auto">
+                    @if ($pubStatus === 'pending')
+                        <span
+                            title="Menunggu antrean publikasi"
+                            class="inline-flex h-6 w-6 items-center justify-center rounded-control border border-warning-200 bg-warning-50 text-warning-700 shadow-surface"
+                        >
+                            <x-heroicon-o-clock class="size-3.5 animate-pulse" aria-hidden="true" />
+                            <span class="sr-only">Menunggu antrean publikasi</span>
+                        </span>
+                    @elseif ($pubStatus === 'processing')
+                        <span
+                            title="Sedang mempublikasikan ke Instagram"
+                            class="inline-flex h-6 w-6 items-center justify-center rounded-control border border-primary-200 bg-primary-50 text-primary-800 shadow-surface"
+                        >
+                            <x-heroicon-o-arrow-path class="size-3.5 animate-spin" aria-hidden="true" />
+                            <span class="sr-only">Sedang mempublikasikan</span>
+                        </span>
+                    @elseif ($pubStatus === 'failed')
+                        <span
+                            title="Gagal tayang{{ $latestPub?->last_error ? ': '.$latestPub->last_error : '' }}"
+                            class="inline-flex h-6 w-6 items-center justify-center rounded-control border border-danger-200 bg-danger-50 text-danger-700 shadow-surface"
+                        >
+                            <x-heroicon-o-exclamation-triangle class="size-3.5" aria-hidden="true" />
+                            <span class="sr-only">Gagal tayang: {{ $latestPub?->last_error ?: 'Publikasi gagal' }}</span>
+                        </span>
+                    @else
+                        <x-status-badge :status="$content->status" :icon-only="true" class="shadow-surface" />
+                    @endif
+                </span>
             </div>
 
-            <span class="inline-flex items-center gap-1 rounded-control border border-line-200 bg-surface/95 px-2 py-0.5 text-[11px] font-semibold text-navy-900 shadow-surface backdrop-blur-xs">
+            <span
+                title="{{ $typeLabel }} {{ $ratioLabel }}"
+                class="inline-flex items-center gap-1 rounded-control border border-line-200 bg-surface/95 px-2 py-0.5 text-[11px] font-semibold text-navy-900 shadow-surface backdrop-blur-xs"
+            >
                 @if ($isCarousel)
                     <x-heroicon-o-square-2-stack class="size-3.5 text-primary-700" aria-hidden="true" />
                 @elseif ($isVideoType)
@@ -130,7 +188,7 @@
                 @else
                     <x-heroicon-o-photo class="size-3.5 text-primary-700" aria-hidden="true" />
                 @endif
-                <span>{{ $typeLabel }}</span>
+                <span class="sr-only">{{ $typeLabel }}</span>
                 <span class="text-[10px] font-medium text-soft-500">{{ $ratioLabel }}</span>
                 @if ($hasCarouselControls)
                     <span data-card-counter class="tabular-nums text-soft-500">(1/{{ $carouselFiles->count() }})</span>
@@ -182,12 +240,15 @@
             @endif
 
             @if ($canPublish)
-                <a
-                    href="{{ route($prefix . '.contents.publications.index', $content) }}"
+                <button
+                    type="button"
+                    data-single-publish-btn
+                    data-content-id="{{ $content->id }}"
+                    data-content-title="{{ $content->title }}"
                     class="rounded-control bg-primary-700 px-2.5 py-1 font-medium text-primary-foreground transition hover:bg-primary-800"
                 >
-                    Publikasi
-                </a>
+                    {{ $pubStatus === 'failed' ? 'Coba lagi' : 'Publikasi' }}
+                </button>
             @elseif ($canSubmit)
                 <form method="POST" action="{{ route($prefix . '.contents.submit', $content) }}" class="inline">
                     @csrf
@@ -196,6 +257,22 @@
                     </button>
                 </form>
             @endif
+
+            <a
+                href="{{ $instagramUrl ?? '#' }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-open-instagram-link
+                title="Buka di Instagram"
+                aria-label="Buka di Instagram"
+                @class([
+                    'inline-flex h-7 w-7 items-center justify-center rounded-control border border-line-200 bg-surface text-navy-900 transition hover:border-primary-600 hover:text-primary-700',
+                    'hidden' => ! $instagramUrl,
+                ])
+            >
+                <x-heroicon-o-arrow-top-right-on-square class="size-3.5 shrink-0" aria-hidden="true" />
+                <span class="sr-only">Buka di Instagram</span>
+            </a>
 
             @if ($canDelete)
                 <button

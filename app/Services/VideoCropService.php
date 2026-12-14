@@ -32,8 +32,8 @@ class VideoCropService
     {
         [$outW, $outH] = self::TARGET_DIMENSIONS[$aspectRatio] ?? self::TARGET_DIMENSIONS['4/5'];
         $zoom = max(1.0, min(3.0, (float) ($crop['zoom'] ?? 1.0)));
-        $panX = max(-0.5, min(0.5, (float) ($crop['panNormX'] ?? 0.0)));
-        $panY = max(-0.5, min(0.5, (float) ($crop['panNormY'] ?? 0.0)));
+        $panX = max(-1.5, min(1.5, (float) ($crop['panNormX'] ?? 0.0)));
+        $panY = max(-1.5, min(1.5, (float) ($crop['panNormY'] ?? 0.0)));
 
         $scaledW = (int) (round(($outW * $zoom) / 2) * 2);
         $scaledH = (int) (round(($outH * $zoom) / 2) * 2);
@@ -147,7 +147,8 @@ class VideoCropService
         $command = array_merge($command, [
             '-vf', $this->buildVideoFilter($aspectRatio, $options),
             '-c:v', 'libx264',
-            '-preset', 'fast',
+            '-preset', 'veryfast',
+            '-threads', '0',
             '-crf', '23',
             '-pix_fmt', 'yuv420p',
             '-c:a', 'aac',

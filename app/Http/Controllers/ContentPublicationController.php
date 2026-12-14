@@ -6,6 +6,7 @@ use App\Exceptions\Publishing\InvalidPublicationStateException;
 use App\Http\Requests\StorePublicationRequest;
 use App\Models\ActivityLog;
 use App\Models\Content;
+use App\Models\InstagramAccount;
 use App\Models\Platform;
 use App\Models\Publication;
 use App\Models\User;
@@ -167,12 +168,20 @@ class ContentPublicationController extends Controller
 
         $validated = $request->validate([
             'platform_id' => ['required', 'integer', 'exists:platforms,id'],
+            'instagram_account_id' => ['nullable', 'integer', 'exists:instagram_accounts,id'],
         ]);
 
         $platform = Platform::findOrFail($validated['platform_id']);
+        $instagramAccount = ! empty($validated['instagram_account_id'])
+            ? InstagramAccount::query()
+                ->where('id', $validated['instagram_account_id'])
+                ->where('status', InstagramAccount::STATUS_CONNECTED)
+                ->whereNull('superseded_at')
+                ->first()
+            : null;
 
         try {
-            $service->publish($content, $platform, $request->user());
+            $service->publish($content, $platform, $request->user(), $instagramAccount);
 
             return back()->with('success', "Proses publikasi konten '{$content->title}' ke {$platform->name} telah dijadwalkan.");
         } catch (InvalidPublicationStateException $e) {
@@ -180,5 +189,176 @@ class ContentPublicationController extends Controller
                 'platform_id' => $e->getMessage(),
             ]);
         }
+    }
+
+    /**
+     * Publikasi batch (1 atau beberapa konten) langsung dari menu Konten dengan Choosing Account.
+     */
+    public function publishBatch(Request $request, PublishPublicationService $service)
+    {
+        $validated = $request->validate([
+            'mode' => ['required', 'in:single,per_content'],
+            'content_ids' => ['required', 'array', 'min:1'],
+            'content_ids.*' => ['integer', 'exists:contents,id'],
+            'instagram_account_id' => ['nullable', 'integer', 'exists:instagram_accounts,id'],
+            'account_map' => ['nullable', 'array'],
+            'account_map.*' => ['nullable', 'integer', 'exists:instagram_accounts,id'],
+        ], [
+            'content_ids.required' => 'Pilih minimal satu konten untuk dipublikasikan.',
+        ]);
+
+        $platform = Platform::instagramOnly()->first()
+            ?? Platform::firstOrCreate(['slug' => 'instagram'], ['name' => 'Instagram', 'is_active' => true]);
+
+        $connectedAccounts = InstagramAccount::query()
+            ->where('status', InstagramAccount::STATUS_CONNECTED)
+            ->whereNull('superseded_at')
+            ->get()
+            ->keyBy('id');
+
+        if ($connectedAccounts->isEmpty()) {
+            return back()->with('error', 'Belum ada akun Instagram yang terhubung. Hubungkan akun di menu Akun Instagram terlebih dahulu.');
+        }
+
+        $contents = Content::query()
+            ->with(['contentType', 'files'])
+            ->whereIn('id', $validated['content_ids'])
+            ->get();
+
+        $queued = 0;
+        $errors = [];
+
+        foreach ($contents as $content) {
+            if (! $request->user()->can('publish', $content)) {
+                $errors[] = "'{$content->title}' belum berstatus Disetujui.";
+
+                continue;
+            }
+
+            $accountId = $validated['mode'] === 'per_content'
+                ? (int) ($validated['account_map'][$content->id] ?? 0)
+                : (int) ($validated['instagram_account_id'] ?? 0);
+
+            $account = $connectedAccounts->get($accountId);
+            if (! $account) {
+                $errors[] = "Pilih akun Instagram tujuan untuk '{$content->title}'.";
+
+                continue;
+            }
+
+            try {
+                $service->publish($content, $platform, $request->user(), $account);
+                $queued++;
+            } catch (InvalidPublicationStateException $e) {
+                $errors[] = "'{$content->title}': {$e->getMessage()}";
+            }
+        }
+
+        $successMsg = $queued > 0
+            ? ($queued === 1
+                ? '1 konten sedang diproses untuk dipublikasikan ke Instagram.'
+                : "{$queued} konten sedang diproses untuk dipublikasikan ke Instagram.")
+            : null;
+        $errorMsg = $errors !== [] ? implode(' ', array_slice($errors, 0, 3)) : null;
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'queued' => $queued,
+                'success' => $successMsg,
+                'error' => $errorMsg,
+            ], $queued > 0 ? 200 : 422);
+        }
+
+        $redirect = back();
+        if ($successMsg !== null) {
+            $redirect->with('success', $successMsg);
+        }
+
+        if ($errorMsg !== null) {
+            $redirect->with('error', $errorMsg);
+        }
+
+        return $redirect;
+    }
+
+    /**
+     * Endpoint JSON ringan untuk polling live status badge pada kartu konten di menu Konten.
+     */
+    public function batchStatus(Request $request)
+    {
+        $rawIds = (string) $request->query('ids', '');
+        $ids = collect(explode(',', $rawIds))
+            ->map(fn ($v) => (int) trim($v))
+            ->filter(fn ($v) => $v > 0)
+            ->unique()
+            ->take(24)
+            ->values();
+
+        if ($ids->isEmpty()) {
+            return response()->json(['has_active_job' => false, 'items' => []]);
+        }
+
+        $contents = Content::query()
+            ->with([
+                'latestFile',
+                'files' => fn ($q) => $q->orderByDesc('version'),
+                'publications' => fn ($q) => $q->with('instagramAccount')->orderByDesc('id'),
+            ])
+            ->whereIn('id', $ids)
+            ->get();
+
+        $items = [];
+        $hasActiveJob = false;
+
+        foreach ($contents as $content) {
+            $latestPub = $content->publications->first();
+            $publishedPub = $content->publications->first(
+                fn ($pub) => $pub->status === Publication::STATUS_PUBLISHED && filled($pub->publication_url)
+            );
+            $pubStatus = $latestPub?->status;
+            if (in_array($pubStatus, [Publication::STATUS_PENDING, Publication::STATUS_PROCESSING], true)) {
+                $hasActiveJob = true;
+            }
+
+            $filesForSig = $content->files->isNotEmpty()
+                ? $content->files->values()
+                : collect($content->latestFile ? [$content->latestFile] : []);
+
+            $mediaSig = md5($filesForSig->map(
+                fn ($f) => $f->id.'|'.$f->file_path.'|'.$f->cover_path.'|'.$f->file_size
+            )->implode(';'));
+
+            $videos = [];
+            foreach ($filesForSig as $f) {
+                if ($f->isVideo()) {
+                    $videos[(string) $f->id] = [
+                        'src' => $f->previewUrl().'?v='.$f->file_size,
+                        'poster' => $f->coverUrl() ? $f->coverUrl().'?v='.md5((string) $f->cover_path) : null,
+                    ];
+                    if ($f->uploaded_at && $f->uploaded_at->gt(now()->subSeconds(35)) && empty($f->cover_path)) {
+                        $hasActiveJob = true;
+                    }
+                }
+            }
+
+            $targetPub = $publishedPub ?? $latestPub;
+
+            $items[(string) $content->id] = [
+                'content_status' => $content->status,
+                'pub_status' => $pubStatus,
+                'account_username' => $targetPub?->instagramAccount?->username
+                    ? '@'.ltrim((string) $targetPub->instagramAccount->username, '@')
+                    : null,
+                'publication_url' => $publishedPub?->publication_url ?? ($pubStatus === Publication::STATUS_PUBLISHED ? $latestPub?->publication_url : null),
+                'last_error' => $latestPub?->last_error,
+                'media_sig' => $mediaSig,
+                'videos' => $videos,
+            ];
+        }
+
+        return response()->json([
+            'has_active_job' => $hasActiveJob,
+            'items' => $items,
+        ]);
     }
 }

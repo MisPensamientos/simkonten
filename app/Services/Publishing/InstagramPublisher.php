@@ -135,8 +135,15 @@ class InstagramPublisher
             );
         }
 
-        // 7. Bentuk URL publikasi jika ID valid
-        $publicationUrl = "https://www.instagram.com/p/{$postId}/";
+        // 7. Ambil permalink asli dari Instagram Graph API (fallback ke /p/{postId}/ bila belum tersedia)
+        $publicationUrl = $this->resolvePermalink(
+            postId: $postId,
+            contentTypeSlug: $contentTypeSlug,
+            targetIgUserId: $targetIgUserId,
+            account: $account,
+            connectedAccountId: $connectedAccountId,
+            composioUserId: $composioUserId,
+        );
 
         return new PublicationResult(
             externalContainerId: $containerId,
@@ -294,5 +301,49 @@ class InstagramPublisher
         }
 
         return $caption;
+    }
+
+    /**
+     * Mengambil permalink asli postingan dari Instagram agar tombol "Buka di Instagram" mengarah ke URL valid.
+     */
+    private function resolvePermalink(
+        string $postId,
+        string $contentTypeSlug,
+        string $targetIgUserId,
+        ?InstagramAccount $account,
+        ?string $connectedAccountId,
+        ?string $composioUserId,
+    ): string {
+        if ($contentTypeSlug === 'story') {
+            $username = trim((string) ($account?->username ?? ''), " \t\n\r\0\x0B@");
+
+            return $username !== ''
+                ? "https://www.instagram.com/stories/{$username}/{$postId}/"
+                : "https://www.instagram.com/p/{$postId}/";
+        }
+
+        try {
+            $response = $connectedAccountId !== null
+                ? $this->composioClient->getUserMedia(
+                    $targetIgUserId,
+                    10,
+                    $connectedAccountId,
+                    $composioUserId,
+                )
+                : $this->composioClient->getUserMedia($targetIgUserId, 10);
+
+            $items = $response['data']['data'] ?? [];
+            if (is_array($items)) {
+                foreach ($items as $item) {
+                    if ((string) ($item['id'] ?? '') === $postId && ! empty($item['permalink'])) {
+                        return (string) $item['permalink'];
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            // Fallback ke format berbasis ID bila endpoint/mock tidak mengembalikan permalink
+        }
+
+        return "https://www.instagram.com/p/{$postId}/";
     }
 }

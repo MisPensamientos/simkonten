@@ -89,6 +89,29 @@ class ComposioClient
     }
 
     /**
+     * Action: INSTAGRAM_GET_USER_MEDIA
+     * Mengambil daftar media terbaru akun Instagram (termasuk permalink dan shortcode).
+     *
+     * @return array<string, mixed>
+     */
+    public function getUserMedia(
+        string $igUserId = 'me',
+        int $limit = 10,
+        ?string $connectedAccountId = null,
+        ?string $userId = null,
+    ): array {
+        return $this->executeTool(
+            'INSTAGRAM_GET_USER_MEDIA',
+            [
+                'ig_user_id' => $igUserId,
+                'limit' => $limit,
+            ],
+            $connectedAccountId,
+            $userId,
+        );
+    }
+
+    /**
      * Action: INSTAGRAM_POST_IG_USER_MEDIA
      * Membuat media container pada Instagram Business account (Langkah 1).
      *

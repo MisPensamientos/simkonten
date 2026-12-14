@@ -33,27 +33,17 @@
     class="overflow-hidden rounded-surface border border-line-100 bg-surface shadow-surface focus:outline-none focus:ring-2 focus:ring-primary-600/30"
 >
     {{-- Header Panel Pratinjau Instagram --}}
-    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line-100 px-4 py-3">
-        <div class="flex items-center gap-2">
-            <span class="text-[12px] font-semibold text-navy-900">Pratinjau Instagram</span>
-            <x-ui.badge tone="neutral">{{ $typeLabel }}</x-ui.badge>
-            <span class="rounded-pill border border-line-100 bg-canvas-100 px-2 py-0.5 text-[10px] font-medium tabular-nums text-soft-600">{{ $ratioLabel }}</span>
-        </div>
+    <div class="flex items-center justify-between gap-2 border-b border-line-100 px-4 py-2.5">
+        <span class="text-[12px] font-semibold text-navy-900">Pratinjau Instagram</span>
 
-        <div class="flex items-center gap-2">
-            @if ($slideCount > 0)
-                <div data-stage-zoom-controls @class(['inline-flex items-center gap-1 rounded-control border border-line-200 bg-canvas-50 p-0.5', 'hidden' => ! ($firstFile && $firstFile->isImage())])>
-                    <button type="button" data-stage-zoom-out aria-label="Perkecil preview" class="inline-flex h-6 w-6 items-center justify-center rounded-[5px] text-xs font-semibold text-navy-900 transition hover:bg-canvas-200">−</button>
-                    <span data-stage-zoom-label class="min-w-[38px] text-center text-[11px] font-medium tabular-nums text-navy-900">100%</span>
-                    <button type="button" data-stage-zoom-in aria-label="Perbesar preview" class="inline-flex h-6 w-6 items-center justify-center rounded-[5px] text-xs font-semibold text-navy-900 transition hover:bg-canvas-200">+</button>
-                    <button type="button" data-stage-zoom-reset aria-label="Reset zoom" class="hidden h-6 items-center rounded-[5px] px-1.5 text-[10px] font-medium text-primary-700 transition hover:bg-canvas-200">Reset</button>
-                </div>
-            @endif
-
-            @if ($slideCount === 1 && $firstFile)
-                <span class="text-[11px] tabular-nums text-soft-500">v{{ $firstFile->version }}</span>
-            @endif
-        </div>
+        @if ($slideCount > 0)
+            <div data-stage-zoom-controls class="{{ $firstFile && $firstFile->isImage() ? 'inline-flex' : 'hidden' }} items-center gap-1 rounded-control border border-line-200 bg-canvas-50 p-0.5">
+                <button type="button" data-stage-zoom-out aria-label="Perkecil preview" class="inline-flex h-6 w-6 items-center justify-center rounded-[5px] text-xs font-semibold text-navy-900 transition hover:bg-canvas-200">−</button>
+                <span data-stage-zoom-label class="min-w-[38px] text-center text-[11px] font-medium tabular-nums text-navy-900">100%</span>
+                <button type="button" data-stage-zoom-in aria-label="Perbesar preview" class="inline-flex h-6 w-6 items-center justify-center rounded-[5px] text-xs font-semibold text-navy-900 transition hover:bg-canvas-200">+</button>
+                <button type="button" data-stage-zoom-reset aria-label="Reset zoom" class="hidden h-6 items-center rounded-[5px] px-1.5 text-[10px] font-medium text-primary-700 transition hover:bg-canvas-200">Reset</button>
+            </div>
+        @endif
     </div>
 
     {{-- Bingkai Mockup Instagram --}}
@@ -101,7 +91,7 @@
                                     controls
                                     playsinline
                                     preload="metadata"
-                                    class="h-full w-full bg-strong object-cover"
+                                    class="h-full w-full bg-strong object-contain"
                                 ></video>
                             @else
                                 <div class="flex h-full w-full flex-col items-center justify-center gap-2 bg-canvas-100 px-6 text-center text-soft-500">
@@ -277,6 +267,7 @@
 
                         if (zoomControls) {
                             zoomControls.classList.toggle('hidden', !isImage);
+                            zoomControls.classList.toggle('inline-flex', isImage);
                         }
 
                         if (!slide || !img || !isImage) return;

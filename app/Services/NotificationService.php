@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\DeliverNotificationJob;
 use App\Models\Content;
 use App\Models\Notification;
 use App\Models\User;
@@ -56,15 +57,14 @@ class NotificationService
             'created_at' => now(),
         ]);
 
-        $deliver = function () use ($notification) {
-            $this->webPush->deliver($notification);
-            $this->emailService->deliver($notification);
+        $dispatchDelivery = function () use ($notification): void {
+            DeliverNotificationJob::dispatch($notification->id);
         };
 
         if (DB::transactionLevel() > 0) {
-            DB::afterCommit($deliver);
+            DB::afterCommit($dispatchDelivery);
         } else {
-            $deliver();
+            $dispatchDelivery();
         }
 
         return $notification;

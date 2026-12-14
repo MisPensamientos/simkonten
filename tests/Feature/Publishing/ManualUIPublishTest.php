@@ -75,15 +75,18 @@ class ManualUIPublishTest extends TestCase
         return $content;
     }
 
-    public function test_detail_page_renders_composio_auto_publish_option_for_in_progress_content(): void
+    public function test_content_list_page_renders_publish_modal_and_detail_page_stays_clean(): void
     {
         $content = $this->createContentWithMedia(Content::STATUS_APPROVED);
 
-        $response = $this->actingAs($this->admin)->get(route('admin.contents.show', $content));
+        $detailResponse = $this->actingAs($this->admin)->get(route('admin.contents.show', $content));
+        $detailResponse->assertOk();
+        $detailResponse->assertDontSee('Publikasikan ke Instagram');
 
-        $response->assertOk();
-        $response->assertSee('Publikasikan ke Instagram');
-        $response->assertSee(route('admin.contents.publications.publish', $content));
+        $listResponse = $this->actingAs($this->admin)->get(route('admin.contents.index'));
+        $listResponse->assertOk();
+        $listResponse->assertSee('content-publish-modal', false);
+        $listResponse->assertSee('Publikasikan');
     }
 
     public function test_detail_page_shows_submit_for_review_action_when_draft(): void
@@ -98,7 +101,7 @@ class ManualUIPublishTest extends TestCase
         $response->assertDontSee('Status konten masih DRAFT');
     }
 
-    public function test_detail_page_shows_publication_status_badges_error_and_retry_button(): void
+    public function test_content_card_shows_publication_status_badge_error_and_retry_button(): void
     {
         $content = $this->createContentWithMedia(Content::STATUS_APPROVED);
 
@@ -111,13 +114,13 @@ class ManualUIPublishTest extends TestCase
             'attempts' => 1,
         ]);
 
-        $response = $this->actingAs($this->admin)->get(route('admin.contents.show', $content));
+        $response = $this->actingAs($this->admin)->get(route('admin.contents.index'));
 
         $response->assertOk();
         $response->assertSee('Gagal tayang');
         $response->assertSee('Composio connection timed out during execution.');
-        $response->assertSee('Coba terbitkan ulang');
-        $response->assertSee('data-publication-poller', false);
+        $response->assertSee('Coba lagi');
+        $response->assertSee('data-card-status-slot', false);
     }
 
     public function test_submitting_publish_route_updates_publication_to_pending_and_dispatches_job(): void

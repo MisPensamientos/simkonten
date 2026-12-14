@@ -261,4 +261,67 @@ class InstagramPublisherTest extends TestCase
         $this->assertEquals('post_story_456', $result->externalPostId);
         $this->assertEquals('https://www.instagram.com/p/post_story_456/', $result->publicationUrl);
     }
+
+    public function test_it_resolves_actual_instagram_permalink_via_get_user_media_when_available(): void
+    {
+        $content = Content::factory()->create([
+            'created_by' => $this->admin->id,
+            'content_type_id' => $this->reels->id,
+            'status' => Content::STATUS_APPROVED,
+            'title' => 'Reels Permalink',
+            'caption' => 'Cek permalink',
+        ]);
+
+        $file = ContentFile::create([
+            'content_id' => $content->id,
+            'uploaded_by' => $this->admin->id,
+            'file_name' => 'reel.mp4',
+            'file_path' => 'contents/'.$content->id.'/reel.mp4',
+            'file_type' => 'video/mp4',
+            'file_size' => 1024000,
+            'version' => 1,
+            'uploaded_at' => now(),
+        ]);
+
+        $publication = Publication::create([
+            'content_id' => $content->id,
+            'platform_id' => $this->instagram->id,
+            'status' => Publication::STATUS_PROCESSING,
+            'published_via' => 'composio',
+        ]);
+
+        $mockMediaResolver = Mockery::mock(MediaUrlResolver::class);
+        $mockMediaResolver->shouldReceive('resolveFile')->once()->andReturn($file);
+        $mockMediaResolver->shouldReceive('resolveUrl')->once()->with($file)->andReturn('https://simkonten.test/media/signed/'.$file->id.'?signature=abc');
+
+        $mockComposio = Mockery::mock(ComposioClient::class);
+        $mockComposio->shouldReceive('postIgUserMedia')
+            ->once()
+            ->andReturn(['successful' => true, 'data' => ['id' => 'container_perm_1']]);
+        $mockComposio->shouldReceive('postIgUserMediaPublish')
+            ->once()
+            ->andReturn(['successful' => true, 'data' => ['id' => '17970229610982160']]);
+        $mockComposio->shouldReceive('getUserMedia')
+            ->once()
+            ->with('me', 10)
+            ->andReturn([
+                'successful' => true,
+                'data' => [
+                    'data' => [
+                        [
+                            'id' => '17970229610982160',
+                            'permalink' => 'https://www.instagram.com/reel/Dg6zrnTijvi/',
+                        ],
+                    ],
+                ],
+            ]);
+
+        $this->app->instance(MediaUrlResolver::class, $mockMediaResolver);
+        $this->app->instance(ComposioClient::class, $mockComposio);
+
+        $publisher = $this->app->make(InstagramPublisher::class);
+        $result = $publisher->publish($publication);
+
+        $this->assertEquals('https://www.instagram.com/reel/Dg6zrnTijvi/', $result->publicationUrl);
+    }
 }

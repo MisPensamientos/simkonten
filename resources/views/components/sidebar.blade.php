@@ -48,7 +48,7 @@
             <div class="space-y-1">
                 @if (auth()->user()->isAdmin())
                     <x-sidebar-link href="{{ \Illuminate\Support\Facades\Route::has('admin.calendar') ? route('admin.calendar') : '#' }}" :active="request()->routeIs('admin.calendar')" icon="calendar">
-                        Kalender
+                        Jadwal
                     </x-sidebar-link>
                 @else
                     <x-sidebar-link href="{{ \Illuminate\Support\Facades\Route::has('workspace.schedules') ? route('workspace.schedules') : '#' }}" :active="request()->routeIs('workspace.schedules')" icon="calendar">

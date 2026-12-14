@@ -79,6 +79,8 @@ Route::middleware(['auth', 'role:user'])->group(function () {
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar');
+    Route::get('/calendar/status', [CalendarController::class, 'status'])->name('calendar.status');
+    Route::post('/calendar/schedule', [CalendarController::class, 'scheduleBatch'])->name('calendar.schedule');
 
     Route::get('review', [ContentReviewController::class, 'index'])->name('review.index');
     Route::post('review/{content}/approve', [ContentReviewController::class, 'approve'])->name('review.approve');
@@ -88,6 +90,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('users/{user}/approve', [UserController::class, 'approve'])->name('users.approve');
     Route::post('users/{user}/deactivate', [UserController::class, 'deactivate'])->name('users.deactivate');
 
+    Route::post('publications/batch', [ContentPublicationController::class, 'publishBatch'])->name('contents.publish.batch');
+    Route::get('publications/batch-status', [ContentPublicationController::class, 'batchStatus'])->name('contents.publications.batch-status');
     Route::post('contents/{content}/schedules', [ContentScheduleController::class, 'store'])->name('contents.schedules.store');
 
     Route::get('contents/{content}/publications', [ContentPublicationController::class, 'index'])->name('contents.publications.index');
