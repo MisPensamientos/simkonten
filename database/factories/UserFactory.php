@@ -23,8 +23,12 @@ class UserFactory extends Factory
      */
     public function definition(): array
     {
+        $username = Str::lower((string) preg_replace('/[^a-zA-Z0-9_-]+/', '_', fake()->unique()->userName()));
+
         return [
             'name' => fake()->name(),
+
+            'username' => $username,
 
             'email' => fake()->unique()->safeEmail(),
 

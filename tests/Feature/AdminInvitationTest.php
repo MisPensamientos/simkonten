@@ -40,7 +40,7 @@ test('admin dapat mengirim undangan admin via email dan menerima tautan bertanda
     $this->get($capturedUrl)->assertOk()->assertSee('calon.admin@example.com');
 
     $acceptResponse = $this->post($capturedUrl, [
-        'name' => 'Admin Baru Imigrasi',
+        'username' => 'admin_baru_imigrasi',
         'password' => 'Rahasia#2026!',
         'password_confirmation' => 'Rahasia#2026!',
     ]);
@@ -49,6 +49,7 @@ test('admin dapat mengirim undangan admin via email dan menerima tautan bertanda
 
     $newAdmin = User::where('email', 'calon.admin@example.com')->first();
     expect($newAdmin)->not->toBeNull();
+    expect($newAdmin->username)->toBe('admin_baru_imigrasi');
     expect($newAdmin->role)->toBe(User::ROLE_ADMIN);
     expect($newAdmin->is_active)->toBeTrue();
     expect($invitation->fresh()->accepted_at)->not->toBeNull();

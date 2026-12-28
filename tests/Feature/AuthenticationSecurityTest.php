@@ -14,7 +14,7 @@ class AuthenticationSecurityTest extends TestCase
 
     protected function tearDown(): void
     {
-        RateLimiter::clear($this->throttleKey('admin@example.test'));
+        RateLimiter::clear($this->throttleKey('admin_test'));
 
         parent::tearDown();
     }
@@ -39,7 +39,7 @@ class AuthenticationSecurityTest extends TestCase
         $beforeLoginSessionId = $this->app['session']->getId();
 
         $this->post(route('login.store'), [
-            'email' => $admin->email,
+            'username' => $admin->username,
             'password' => 'password',
         ])->assertRedirect(route('admin.dashboard'));
 
@@ -52,9 +52,9 @@ class AuthenticationSecurityTest extends TestCase
         $admin = $this->admin(['is_active' => false]);
 
         $this->from(route('login'))
-            ->post(route('login.store'), ['email' => $admin->email, 'password' => 'password'])
+            ->post(route('login.store'), ['username' => $admin->username, 'password' => 'password'])
             ->assertRedirect(route('login'))
-            ->assertSessionHasErrors('email');
+            ->assertSessionHasErrors('username');
 
         $this->assertGuest();
     }
@@ -77,17 +77,17 @@ class AuthenticationSecurityTest extends TestCase
 
         foreach (range(1, 5) as $attempt) {
             $this->from(route('login'))
-                ->post(route('login.store'), ['email' => 'admin@example.test', 'password' => 'wrong-password'])
+                ->post(route('login.store'), ['username' => 'admin_test', 'password' => 'wrong-password'])
                 ->assertRedirect(route('login'))
-                ->assertSessionHasErrors('email');
+                ->assertSessionHasErrors('username');
         }
 
         $this->from(route('login'))
-            ->post(route('login.store'), ['email' => 'admin@example.test', 'password' => 'wrong-password'])
+            ->post(route('login.store'), ['username' => 'admin_test', 'password' => 'wrong-password'])
             ->assertRedirect(route('login'))
-            ->assertSessionHasErrors('email');
+            ->assertSessionHasErrors('username');
 
-        $this->assertTrue(RateLimiter::tooManyAttempts($this->throttleKey('admin@example.test'), 5));
+        $this->assertTrue(RateLimiter::tooManyAttempts($this->throttleKey('admin_test'), 5));
     }
 
     public function test_successful_login_clears_prior_failed_attempts(): void
@@ -95,18 +95,19 @@ class AuthenticationSecurityTest extends TestCase
         $admin = $this->admin();
 
         foreach (range(1, 4) as $attempt) {
-            $this->post(route('login.store'), ['email' => $admin->email, 'password' => 'wrong-password']);
+            $this->post(route('login.store'), ['username' => $admin->username, 'password' => 'wrong-password']);
         }
 
-        $this->post(route('login.store'), ['email' => $admin->email, 'password' => 'password'])
+        $this->post(route('login.store'), ['username' => $admin->username, 'password' => 'password'])
             ->assertRedirect(route('admin.dashboard'));
 
-        $this->assertSame(0, RateLimiter::attempts($this->throttleKey($admin->email)));
+        $this->assertSame(0, RateLimiter::attempts($this->throttleKey($admin->username)));
     }
 
     private function admin(array $attributes = []): User
     {
         return User::factory()->create(array_merge([
+            'username' => 'admin_test',
             'email' => 'admin@example.test',
             'password' => 'password',
             'is_active' => true,

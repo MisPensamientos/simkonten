@@ -22,11 +22,12 @@ class UserController extends Controller
 
         $query = User::query();
 
-        // Pencarian berdasarkan nama atau email
+        // Pencarian berdasarkan username, nama, atau email
         if ($request->filled('search')) {
             $search = trim($request->input('search'));
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
+                $q->where('username', 'like', "%{$search}%")
+                    ->orWhere('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%");
             });
         }

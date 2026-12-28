@@ -87,7 +87,7 @@
             <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-soft-400">
                 <svg aria-hidden="true" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m21 21-4.35-4.35M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z" /></svg>
             </span>
-            <input type="search" name="search" value="{{ request('search') }}" placeholder="Cari nama atau email" class="h-9 w-full rounded-control border border-line-200 bg-canvas-100 pl-9 pr-3 text-[13px] text-navy-900 placeholder:text-soft-400 focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600/30" />
+            <input type="search" name="search" value="{{ request('search') }}" placeholder="Cari username, nama, atau email" class="h-9 w-full rounded-control border border-line-200 bg-canvas-100 pl-9 pr-3 text-[13px] text-navy-900 placeholder:text-soft-400 focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600/30" />
         </div>
         <select name="is_active" class="h-9 w-full rounded-control border border-line-200 bg-canvas-100 px-3 text-[13px] text-navy-900 focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600/30 sm:w-44">
             <option value="">Semua status</option>
@@ -122,6 +122,9 @@
                             <a href="{{ route('admin.users.show', $userItem) }}" class="text-[13px] font-medium text-navy-900 hover:text-primary-700">{{ $userItem->name }}</a>
                             @if ($userItem->id === auth()->id())
                                 <x-ui.badge tone="primary" class="ml-1.5">Anda</x-ui.badge>
+                            @endif
+                            @if ($userItem->username)
+                                <p class="text-[11px] text-soft-500">{{ '@' . $userItem->username }}</p>
                             @endif
                         </div>
                     </div>

@@ -30,7 +30,7 @@ test('user self-registration creates inactive user role account and sends email 
     ]);
 
     $response = $this->post(route('register.store'), [
-        'name' => 'Sari Melati',
+        'username' => 'sari_melati',
         'email' => 'sari@example.test',
         'password' => 'rahasia123',
         'password_confirmation' => 'rahasia123',
@@ -42,6 +42,7 @@ test('user self-registration creates inactive user role account and sends email 
     $this->assertGuest();
 
     $registered = User::query()->where('email', 'sari@example.test')->firstOrFail();
+    expect($registered->username)->toBe('sari_melati');
     expect($registered->role)->toBe(User::ROLE_USER);
     expect($registered->is_active)->toBeFalse();
 
@@ -59,7 +60,7 @@ test('pending registered user cannot login until approved by admin and receives 
     ]);
 
     $this->post(route('register.store'), [
-        'name' => 'Bagus Saputra',
+        'username' => 'bagus_saputra',
         'email' => 'bagus@example.test',
         'password' => 'rahasia123',
         'password_confirmation' => 'rahasia123',
@@ -70,11 +71,11 @@ test('pending registered user cannot login until approved by admin and receives 
     // Sebelum disetujui: ditolak login dengan pesan menunggu aktivasi
     $this->from(route('login'))
         ->post(route('login.store'), [
-            'email' => 'bagus@example.test',
+            'username' => 'bagus_saputra',
             'password' => 'rahasia123',
         ])
         ->assertRedirect(route('login'))
-        ->assertSessionHasErrors('email');
+        ->assertSessionHasErrors('username');
 
     $this->assertGuest();
 
@@ -84,7 +85,7 @@ test('pending registered user cannot login until approved by admin and receives 
     $this->actingAs($admin)
         ->get(route('admin.users.index'))
         ->assertOk()
-        ->assertSee('Bagus Saputra')
+        ->assertSee('bagus_saputra')
         ->assertSee('Setujui &amp; aktifkan', false);
 
     $this->actingAs($admin)
@@ -102,7 +103,7 @@ test('pending registered user cannot login until approved by admin and receives 
     $this->post(route('logout'));
 
     $this->post(route('login.store'), [
-        'email' => 'bagus@example.test',
+        'username' => 'bagus_saputra',
         'password' => 'rahasia123',
     ])->assertRedirect(route('workspace.dashboard'));
 

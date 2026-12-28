@@ -17,13 +17,14 @@ class Ref02ConsolidationTest extends TestCase
     public function test_login_redirects_unconditionally_to_admin_dashboard(): void
     {
         $user = User::factory()->create([
+            'username' => 'admin_consolidation',
             'email' => 'admin@example.com',
             'password' => bcrypt('password'),
             'is_active' => true,
         ]);
 
         $response = $this->post(route('login.store'), [
-            'email' => 'admin@example.com',
+            'username' => 'admin_consolidation',
             'password' => 'password',
         ]);
 

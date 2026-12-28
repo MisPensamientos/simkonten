@@ -93,6 +93,7 @@ class PreserveAdminImigrasiSeeder extends Seeder
                 ['email' => 'scarxlrd69@gmail.com'],
                 [
                     'name' => 'Staf Humas Imigrasi',
+                    'username' => 'scarxlrd69',
                     'password' => Hash::make('Simkonten#2026!'),
                     'role' => 'user',
                     'is_active' => true,
@@ -104,6 +105,7 @@ class PreserveAdminImigrasiSeeder extends Seeder
                 ['email' => 'humas.tikim@imigrasibanjarbaru.local'],
                 [
                     'name' => 'Nadia Rahmawati',
+                    'username' => 'humas_tikim',
                     'password' => Hash::make('Simkonten#2026!'),
                     'role' => 'user',
                     'is_active' => true,
@@ -115,6 +117,7 @@ class PreserveAdminImigrasiSeeder extends Seeder
                 ['email' => 'desain.tikim@imigrasibanjarbaru.local'],
                 [
                     'name' => 'Fajar Pratama',
+                    'username' => 'desain_tikim',
                     'password' => Hash::make('Simkonten#2026!'),
                     'role' => 'user',
                     'is_active' => true,

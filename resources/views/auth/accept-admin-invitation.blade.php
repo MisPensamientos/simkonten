@@ -40,7 +40,7 @@
                         Aktivasi Akun Administrator
                     </h1>
                     <p class="mt-2 text-[13px] leading-relaxed text-soft-500">
-                        Anda diundang oleh <strong class="font-medium text-navy-900">{{ $invitation->inviter?->name ?? 'Administrator' }}</strong>. Lengkapi nama dan buat kata sandi untuk mengaktifkan akun admin.
+                        Anda diundang oleh <strong class="font-medium text-navy-900">{{ $invitation->inviter?->name ?? 'Administrator' }}</strong>. Buat username dan kata sandi untuk mengaktifkan akun admin.
                     </p>
                 </div>
 
@@ -65,15 +65,16 @@
                     </div>
 
                     <div>
-                        <label for="invite-name" class="block text-[12px] font-medium text-navy-900">Nama lengkap</label>
+                        <label for="invite-username" class="block text-[12px] font-medium text-navy-900">Username</label>
                         <input
-                            id="invite-name"
-                            name="name"
+                            id="invite-username"
+                            name="username"
                             type="text"
-                            value="{{ old('name') }}"
+                            value="{{ old('username') }}"
                             required
                             autofocus
-                            placeholder="Nama lengkap administrator"
+                            autocomplete="username"
+                            placeholder="contoh: admin_humas"
                             class="mt-1.5 h-10 w-full rounded-control border border-line-200 bg-surface px-3 text-[13px] text-navy-900 placeholder:text-soft-400 focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600/30"
                         />
                     </div>

@@ -120,11 +120,19 @@ class AdminInvitationController extends Controller
                 ->with('error', 'Tautan undangan admin tidak valid, sudah digunakan, atau telah kedaluwarsa.');
         }
 
+        $request->merge([
+            'username' => strtolower(trim((string) $request->input('username'))),
+        ]);
+
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'username' => ['required', 'string', 'min:3', 'max:50', 'alpha_dash', 'unique:users,username'],
             'password' => ['required', 'string', 'confirmed', Password::min(8)],
         ], [
-            'name.required' => 'Nama lengkap wajib diisi.',
+            'username.required' => 'Username wajib diisi.',
+            'username.min' => 'Username minimal 3 karakter.',
+            'username.max' => 'Username maksimal 50 karakter.',
+            'username.alpha_dash' => 'Username hanya boleh berisi huruf, angka, garis bawah (_), atau tanda hubung (-).',
+            'username.unique' => 'Username ini sudah digunakan.',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
@@ -137,8 +145,11 @@ class AdminInvitationController extends Controller
                 return null;
             }
 
+            $username = strtolower(trim($validated['username']));
+
             $user = User::create([
-                'name' => trim($validated['name']),
+                'name' => $username,
+                'username' => $username,
                 'email' => $locked->email,
                 'password' => Hash::make($validated['password']),
                 'role' => User::ROLE_ADMIN,

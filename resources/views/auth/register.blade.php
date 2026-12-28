@@ -50,22 +50,23 @@
                     @csrf
 
                     <div>
-                        <label for="name" class="block text-[13px] font-medium text-navy-800">Nama lengkap</label>
+                        <label for="username" class="block text-[13px] font-medium text-navy-800">Username</label>
                         <input
-                            id="name"
+                            id="username"
                             type="text"
-                            name="name"
-                            value="{{ old('name') }}"
+                            name="username"
+                            value="{{ old('username') }}"
                             required
                             autofocus
-                            autocomplete="name"
-                            placeholder="Nama lengkap Anda"
-                            aria-invalid="{{ $errors->has('name') ? 'true' : 'false' }}"
-                            @if ($errors->has('name')) aria-describedby="name-error" @endif
+                            autocomplete="username"
+                            placeholder="contoh: staf_humas"
+                            aria-invalid="{{ $errors->has('username') ? 'true' : 'false' }}"
+                            aria-describedby="{{ $errors->has('username') ? 'username-error' : 'username-hint' }}"
                             class="mt-1.5 block h-11 w-full rounded-control border border-line-200 bg-canvas-50 px-3.5 text-[14px] text-navy-900 placeholder:text-soft-500/75 transition focus:border-primary-700 focus:bg-surface"
                         >
-                        @error('name')
-                            <p id="name-error" class="mt-1.5 text-[12px] text-danger-700">{{ $message }}</p>
+                        <p id="username-hint" class="mt-1 text-[11px] text-soft-500">Username digunakan untuk masuk ke SIMKONTEN (huruf, angka, _ atau -).</p>
+                        @error('username')
+                            <p id="username-error" class="mt-1.5 text-[12px] text-danger-700">{{ $message }}</p>
                         @enderror
                     </div>
 

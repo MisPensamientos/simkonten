@@ -42,9 +42,11 @@ class AuthController extends Controller
     public function register(RegisterUserRequest $request, NotificationService $notificationService)
     {
         $validated = $request->validated();
+        $username = Str::lower(trim($validated['username']));
 
         $user = User::create([
-            'name' => trim($validated['name']),
+            'name' => $username,
+            'username' => $username,
             'email' => Str::lower(trim($validated['email'])),
             'password' => Hash::make($validated['password']),
             'role' => User::ROLE_USER,
@@ -91,24 +93,28 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'email' => [
+            'username' => [
                 'required',
-                'email',
+                'string',
             ],
 
             'password' => [
                 'required',
                 'string',
             ],
+        ], [
+            'username.required' => 'Username wajib diisi.',
+            'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
+        $username = Str::lower(trim((string) $credentials['username']));
         $throttleKey = $this->throttleKey($request);
 
         if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_LOGIN_ATTEMPTS)) {
             event(new Lockout($request));
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.throttle', [
+                'username' => trans('auth.throttle', [
                     'seconds' => RateLimiter::availableIn($throttleKey),
                 ]),
             ]);
@@ -116,7 +122,7 @@ class AuthController extends Controller
 
         // Deteksi akun yang kredensialnya benar namun masih menunggu persetujuan aktivasi admin
         $candidate = User::query()
-            ->where('email', Str::lower(trim((string) $credentials['email'])))
+            ->where('username', $username)
             ->first();
 
         if ($candidate && ! $candidate->is_active && Hash::check($credentials['password'], $candidate->password)) {
@@ -124,24 +130,28 @@ class AuthController extends Controller
 
             return back()
                 ->withErrors([
-                    'email' => 'Akun Anda belum aktif atau masih menunggu persetujuan aktivasi dari administrator.',
+                    'username' => 'Akun Anda belum aktif atau masih menunggu persetujuan aktivasi dari administrator.',
                 ])
-                ->onlyInput('email');
+                ->onlyInput('username');
         }
 
         /*
          * Hanya user aktif yang boleh login.
          */
-        $credentials['is_active'] = true;
+        $attemptCredentials = [
+            'username' => $username,
+            'password' => $credentials['password'],
+            'is_active' => true,
+        ];
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (! Auth::attempt($attemptCredentials, $request->boolean('remember'))) {
             RateLimiter::hit($throttleKey, self::LOGIN_DECAY_SECONDS);
 
             return back()
                 ->withErrors([
-                    'email' => 'Email atau password tidak valid.',
+                    'username' => 'Username atau kata sandi tidak valid.',
                 ])
-                ->onlyInput('email');
+                ->onlyInput('username');
         }
 
         RateLimiter::clear($throttleKey);
@@ -173,6 +183,6 @@ class AuthController extends Controller
 
     private function throttleKey(Request $request): string
     {
-        return Str::transliterate(Str::lower((string) $request->input('email')).'|'.$request->ip());
+        return Str::transliterate(Str::lower(trim((string) $request->input('username'))).'|'.$request->ip());
     }
 }

@@ -39,7 +39,7 @@
                     </a>
                     <h1 id="login-heading" class="sr-only">Masuk ke SIMKONTEN</h1>
                     <p class="mt-4 text-[14px] leading-relaxed text-soft-500">
-                        Masukkan email dan kata sandi akun Anda.
+                        Masukkan username dan kata sandi akun Anda.
                     </p>
                 </div>
 
@@ -47,22 +47,22 @@
                     @csrf
 
                     <div>
-                        <label for="email" class="block text-[13px] font-medium text-navy-800">Email</label>
+                        <label for="username" class="block text-[13px] font-medium text-navy-800">Username</label>
                         <input
-                            id="email"
-                            type="email"
-                            name="email"
-                            value="{{ old('email') }}"
+                            id="username"
+                            type="text"
+                            name="username"
+                            value="{{ old('username') }}"
                             required
                             autofocus
-                            autocomplete="email"
-                            placeholder="nama@gmail.com"
-                            aria-invalid="{{ $errors->has('email') ? 'true' : 'false' }}"
-                            @if ($errors->has('email')) aria-describedby="email-error" @endif
+                            autocomplete="username"
+                            placeholder="Masukkan username"
+                            aria-invalid="{{ $errors->has('username') ? 'true' : 'false' }}"
+                            @if ($errors->has('username')) aria-describedby="username-error" @endif
                             class="mt-1.5 block h-11 w-full rounded-control border border-line-200 bg-canvas-50 px-3.5 text-[14px] text-navy-900 placeholder:text-soft-500/75 transition focus:border-primary-700 focus:bg-surface"
                         >
-                        @error('email')
-                            <p id="email-error" class="mt-1.5 text-[12px] text-danger-700">{{ $message }}</p>
+                        @error('username')
+                            <p id="username-error" class="mt-1.5 text-[12px] text-danger-700">{{ $message }}</p>
                         @enderror
                     </div>
 
