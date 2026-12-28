@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\ActivityLog;
+use App\Models\AdminInvitation;
 use App\Models\User;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
@@ -41,13 +42,21 @@ class UserController extends Controller
         $totalAdmin = User::where('role', User::ROLE_ADMIN)->count();
         $activeUsers = User::where('is_active', true)->count();
         $inactiveUsers = User::where('is_active', false)->count();
+        $pendingInvitations = AdminInvitation::query()
+            ->with('inviter')
+            ->whereNull('accepted_at')
+            ->whereNull('revoked_at')
+            ->where('expires_at', '>', now())
+            ->latest('id')
+            ->get();
 
         return view('admin.users.index', compact(
             'users',
             'totalUsers',
             'totalAdmin',
             'activeUsers',
-            'inactiveUsers'
+            'inactiveUsers',
+            'pendingInvitations'
         ));
     }
 

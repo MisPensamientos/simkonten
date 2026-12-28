@@ -23,6 +23,65 @@
         <x-ui.stat label="Menunggu / Nonaktif" :value="number_format($inactiveUsers)" meta="Perlu persetujuan" />
     </section>
 
+    <section class="rounded-surface border border-line-100 bg-surface p-5 space-y-4">
+        <div>
+            <h2 class="text-[14px] font-semibold text-navy-900">Undang Admin Baru via Email</h2>
+            <p class="mt-0.5 text-[12px] text-soft-500">
+                Kirim tautan undangan bertanda tangan sekali pakai (berlaku 24 jam) ke email calon administrator untuk membuat nama dan kata sandinya sendiri.
+            </p>
+        </div>
+
+        <form method="POST" action="{{ route('admin.users.invitations.store') }}" class="flex flex-col gap-2 sm:flex-row sm:items-start">
+            @csrf
+            <div class="min-w-0 flex-1">
+                <label for="invite-admin-email" class="sr-only">Email calon admin</label>
+                <input
+                    id="invite-admin-email"
+                    name="email"
+                    type="email"
+                    value="{{ old('email') }}"
+                    required
+                    placeholder="nama@instansi.go.id atau email Gmail aktif"
+                    class="h-9 w-full rounded-control border border-line-200 bg-canvas-100 px-3 text-[13px] text-navy-900 placeholder:text-soft-400 focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600/30"
+                />
+                @error('email')
+                    <p class="mt-1 text-[12px] text-danger-700">{{ $message }}</p>
+                @enderror
+            </div>
+            <button
+                type="submit"
+                class="inline-flex h-9 shrink-0 items-center justify-center rounded-control bg-primary-700 px-4 text-[13px] font-medium text-primary-foreground transition hover:bg-primary-800"
+            >
+                Kirim Undangan Admin
+            </button>
+        </form>
+
+        @if ($pendingInvitations->isNotEmpty())
+            <div class="border-t border-line-100 pt-3">
+                <p class="mb-2 text-[12px] font-medium text-soft-500">Undangan aktif menunggu aktivasi ({{ $pendingInvitations->count() }})</p>
+                <div class="divide-y divide-line-100 rounded-control border border-line-100">
+                    @foreach ($pendingInvitations as $invite)
+                        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[12px]">
+                            <div class="min-w-0">
+                                <span class="font-medium text-navy-900">{{ $invite->email }}</span>
+                                <span class="text-soft-500">
+                                    &middot; Berlaku hingga {{ app(\App\Services\TimezoneService::class)->formatWita($invite->expires_at, 'd M Y, H:i') }} WITA
+                                </span>
+                            </div>
+                            <form method="POST" action="{{ route('admin.users.invitations.destroy', $invite) }}" class="inline">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="rounded-control border border-line-200 px-2.5 py-1 text-[11px] font-medium text-danger-700 transition hover:bg-danger-50">
+                                    Batalkan
+                                </button>
+                            </form>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+    </section>
+
     <form method="GET" action="{{ route('admin.users.index') }}" class="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div class="relative min-w-0 flex-1">
             <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-soft-400">

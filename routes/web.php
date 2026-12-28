@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\AdminInvitationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ContentController;
@@ -28,6 +29,13 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])
         ->middleware('throttle:10,1')
         ->name('register.store');
+
+    Route::get('/admin-invitations/{invitation}/{token}', [AdminInvitationController::class, 'showAccept'])
+        ->middleware('signed')
+        ->name('admin-invitations.accept');
+    Route::post('/admin-invitations/{invitation}/{token}', [AdminInvitationController::class, 'accept'])
+        ->middleware(['signed', 'throttle:10,1'])
+        ->name('admin-invitations.accept.store');
 });
 
 Route::get('/media/signed/{contentFile}', [ContentFileController::class, 'serveSigned'])
@@ -87,6 +95,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('review/{content}/revision', [ContentReviewController::class, 'revision'])->name('review.revision');
 
     Route::resource('users', UserController::class)->except(['create', 'store']);
+    Route::post('users/invitations', [AdminInvitationController::class, 'store'])->name('users.invitations.store');
+    Route::delete('users/invitations/{invitation}', [AdminInvitationController::class, 'destroy'])->name('users.invitations.destroy');
     Route::post('users/{user}/approve', [UserController::class, 'approve'])->name('users.approve');
     Route::post('users/{user}/deactivate', [UserController::class, 'deactivate'])->name('users.deactivate');
 
