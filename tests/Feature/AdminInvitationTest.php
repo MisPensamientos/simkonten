@@ -28,9 +28,13 @@ test('admin dapat mengirim undangan admin via email dan menerima tautan bertanda
     $capturedUrl = null;
     Mail::assertSent(AdminInvitationMail::class, function (AdminInvitationMail $mail) use (&$capturedUrl) {
         $capturedUrl = $mail->acceptUrl;
+        $rendered = $mail->render();
+        expect($rendered)->toContain('WITA');
 
         return $mail->hasTo('calon.admin@example.com');
     });
+
+    $this->actingAs($admin)->get(route('admin.users.index'))->assertOk()->assertSee('calon.admin@example.com');
 
     expect($capturedUrl)->not->toBeNull();
 

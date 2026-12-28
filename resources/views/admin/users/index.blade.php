@@ -65,7 +65,7 @@
                             <div class="min-w-0">
                                 <span class="font-medium text-navy-900">{{ $invite->email }}</span>
                                 <span class="text-soft-500">
-                                    &middot; Berlaku hingga {{ app(\App\Services\TimezoneService::class)->formatWita($invite->expires_at, 'd M Y, H:i') }} WITA
+                                    &middot; Berlaku hingga {{ \App\Services\TimezoneService::formatHumanWita($invite->expires_at, 'd M Y, H:i') }} WITA
                                 </span>
                             </div>
                             <form method="POST" action="{{ route('admin.users.invitations.destroy', $invite) }}" class="inline">

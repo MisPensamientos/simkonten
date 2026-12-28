@@ -28,8 +28,7 @@ class AdminInvitationMail extends Mailable
 
     public function content(): MailContent
     {
-        $timezoneService = app(TimezoneService::class);
-        $expiresAtWita = $timezoneService->formatWita($this->invitation->expires_at, 'd M Y, H:i') . ' WITA';
+        $expiresAtWita = (TimezoneService::formatHumanWita($this->invitation->expires_at, 'd M Y, H:i') ?? '-') . ' WITA';
 
         return new MailContent(
             view: 'emails.admin-invitation',
