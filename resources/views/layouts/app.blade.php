@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') - SIMKONTEN</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
@@ -44,14 +45,10 @@
 
                 <a
                     href="{{ route($currentUser?->isAdmin() ? 'admin.dashboard' : 'workspace.dashboard') }}"
-                    class="flex items-center gap-2.5 rounded-control pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800"
+                    class="flex items-center rounded-control pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800"
+                    aria-label="SIMKONTEN - Kantor Imigrasi TPI I Banjarbaru"
                 >
-                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-primary-700 text-xs font-bold tracking-tight text-primary-foreground">
-                        SM
-                    </span>
-                    <span class="font-heading text-[16px] font-semibold tracking-tight text-navy-900">
-                        SIMKONTEN<span class="text-primary-700">.</span>
-                    </span>
+                    <x-brand-logo class="h-9 w-auto text-navy-900 sm:h-10" />
                 </a>
             </div>
 

@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Masuk - SIMKONTEN</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
@@ -32,16 +33,12 @@
             <div class="h-1 w-full bg-primary-700" aria-hidden="true"></div>
 
             <div class="px-6 py-8 sm:px-9 sm:py-9">
-                <a href="{{ route('login') }}" class="inline-flex items-center gap-2.5 rounded-control">
-                    <span class="flex h-9 w-9 items-center justify-center rounded-full bg-primary-700 text-[13px] font-bold text-primary-foreground">SI</span>
-                    <span class="text-[15px] font-semibold tracking-tight text-navy-900">SIMKONTEN<span class="text-accent">.</span></span>
-                </a>
-
-                <div class="mt-7">
-                    <h1 id="login-heading" class="font-heading text-[28px] font-medium leading-[1.18] tracking-tight text-navy-900">
-                        Masuk ke SIMKONTEN
-                    </h1>
-                    <p class="mt-2 text-[14px] leading-relaxed text-soft-500">
+                <div class="flex flex-col items-center text-center">
+                    <a href="{{ route('login') }}" class="inline-flex items-center justify-center rounded-control" aria-label="SIMKONTEN - Kantor Imigrasi TPI I Banjarbaru">
+                        <x-brand-logo class="h-14 w-auto text-navy-900 sm:h-16" />
+                    </a>
+                    <h1 id="login-heading" class="sr-only">Masuk ke SIMKONTEN</h1>
+                    <p class="mt-4 text-[14px] leading-relaxed text-soft-500">
                         Masukkan email dan kata sandi akun Anda.
                     </p>
                 </div>

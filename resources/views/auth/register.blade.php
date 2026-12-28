@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Daftar Akun - SIMKONTEN</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
@@ -32,9 +33,8 @@
             <div class="h-1 w-full bg-primary-700" aria-hidden="true"></div>
 
             <div class="px-6 py-8 sm:px-9 sm:py-9">
-                <a href="{{ route('login') }}" class="inline-flex items-center gap-2.5 rounded-control">
-                    <span class="flex h-9 w-9 items-center justify-center rounded-full bg-primary-700 text-[13px] font-bold text-primary-foreground">SI</span>
-                    <span class="text-[15px] font-semibold tracking-tight text-navy-900">SIMKONTEN<span class="text-accent">.</span></span>
+                <a href="{{ route('login') }}" class="inline-flex items-center rounded-control" aria-label="SIMKONTEN - Kantor Imigrasi TPI I Banjarbaru">
+                    <x-brand-logo class="h-10 w-auto text-navy-900" />
                 </a>
 
                 <div class="mt-6">
