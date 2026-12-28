@@ -265,8 +265,10 @@
                 data-open-instagram-link
                 title="Buka di Instagram"
                 aria-label="Buka di Instagram"
+                @if (! $instagramUrl) hidden @endif
                 @class([
-                    'inline-flex h-7 w-7 items-center justify-center rounded-control border border-line-200 bg-surface text-navy-900 transition hover:border-primary-600 hover:text-primary-700',
+                    'h-7 w-7 items-center justify-center rounded-control border border-line-200 bg-surface text-navy-900 transition hover:border-primary-600 hover:text-primary-700',
+                    'inline-flex' => (bool) $instagramUrl,
                     'hidden' => ! $instagramUrl,
                 ])
             >

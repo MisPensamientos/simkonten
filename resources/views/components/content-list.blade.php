@@ -591,9 +591,13 @@
                         if (igLink) {
                             if ((info.pub_status === 'published' || info.content_status === 'PUBLISHED') && info.publication_url) {
                                 igLink.href = info.publication_url;
+                                igLink.hidden = false;
                                 igLink.classList.remove('hidden');
+                                igLink.classList.add('inline-flex');
                             } else {
+                                igLink.hidden = true;
                                 igLink.classList.add('hidden');
+                                igLink.classList.remove('inline-flex');
                             }
                         }
 
