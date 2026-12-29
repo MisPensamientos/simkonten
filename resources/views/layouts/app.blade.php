@@ -90,27 +90,51 @@
                     </span>
                 </button>
 
-                <a
-                    href="{{ \Illuminate\Support\Facades\Route::has($notificationRoute) ? route($notificationRoute) : '#' }}"
-                    data-notification-bell
-                    data-unread-url="{{ \Illuminate\Support\Facades\Route::has('admin.notifications.unread-summary') ? route('admin.notifications.unread-summary') : '' }}"
-                    class="relative inline-flex h-10 w-10 items-center justify-center rounded-control text-soft-500 transition hover:bg-canvas-200 hover:text-navy-900"
-                    aria-label="Notifikasi{{ $unreadNotificationCount ? ': '.$unreadNotificationCount.' belum dibaca' : '' }}"
-                >
-                    <x-heroicon-o-bell class="h-[18px] w-[18px]" aria-hidden="true" />
-                    <span
-                        data-notification-dot
-                        @class(['absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-accent ring-2 ring-canvas-100', 'hidden' => $unreadNotificationCount <= 0])
-                        aria-hidden="true"
-                    ></span>
-                </a>
+                <details class="relative" data-notification-menu>
+                    <summary
+                        data-notification-bell
+                        data-unread-url="{{ \Illuminate\Support\Facades\Route::has('admin.notifications.unread-summary') ? route('admin.notifications.unread-summary') : '' }}"
+                        class="relative inline-flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-control text-soft-500 transition hover:bg-canvas-200 hover:text-navy-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800/40 [&::-webkit-details-marker]:hidden"
+                        aria-label="Notifikasi{{ $unreadNotificationCount ? ': '.$unreadNotificationCount.' belum dibaca' : '' }}"
+                    >
+                        <x-heroicon-o-bell class="h-[18px] w-[18px]" aria-hidden="true" />
+                        <span
+                            data-notification-dot
+                            @class(['absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-accent ring-2 ring-canvas-100', 'hidden' => $unreadNotificationCount <= 0])
+                            aria-hidden="true"
+                        ></span>
+                    </summary>
+                    <div class="absolute right-0 z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] origin-top-right">
+                        <x-card class="w-full gap-2.5 rounded-panel border border-line-200 bg-surface p-3 shadow-lg">
+                            @if (\Illuminate\Support\Facades\View::exists('components.push-subscription-control'))
+                                @include('components.push-subscription-control', ['publicKey' => config('services.web_push.vapid_public_key')])
+                                <x-separator />
+                            @endif
+                            <a
+                                href="{{ \Illuminate\Support\Facades\Route::has($notificationRoute) ? route($notificationRoute) : '#' }}"
+                                class="flex items-center justify-between gap-2 rounded-control px-2 py-2 text-[12.5px] font-medium text-navy-900 transition hover:bg-canvas-100 hover:text-primary-700"
+                            >
+                                <span class="inline-flex items-center gap-2">
+                                    <x-heroicon-o-bell class="size-4 text-soft-500" aria-hidden="true" />
+                                    <span>Lihat semua notifikasi</span>
+                                </span>
+                                <span class="inline-flex items-center gap-1.5">
+                                    @if ($unreadNotificationCount > 0)
+                                        <span class="rounded-pill bg-primary-700 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-primary-foreground">{{ $unreadNotificationCount }}</span>
+                                    @endif
+                                    <x-heroicon-o-chevron-right class="size-3.5 text-soft-400" aria-hidden="true" />
+                                </span>
+                            </a>
+                        </x-card>
+                    </div>
+                </details>
 
                 <details class="relative" data-profile-menu>
                     <summary class="flex cursor-pointer list-none items-center gap-2 rounded-full p-0.5 text-left text-navy-900 transition hover:bg-canvas-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800/40 [&::-webkit-details-marker]:hidden">
                         <x-ui.avatar :initials="$initial" size="sm" />
                         <span class="sr-only">Buka menu profil</span>
                     </summary>
-                    <div class="absolute right-0 z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] origin-top-right">
+                    <div class="absolute right-0 z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] origin-top-right">
                         <x-card class="w-full gap-2.5 rounded-panel border border-line-200 bg-surface p-3 shadow-lg">
                             <div class="flex items-center gap-2.5 px-1 py-1">
                                 <x-ui.avatar :initials="$initial" size="sm" class="shrink-0" />
@@ -122,10 +146,6 @@
                                     {{ $currentUser?->role }}
                                 </span>
                             </div>
-                            @if (\Illuminate\Support\Facades\View::exists('components.push-subscription-control'))
-                                <x-separator />
-                                @include('components.push-subscription-control', ['publicKey' => config('services.web_push.vapid_public_key')])
-                            @endif
                             <x-separator />
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf

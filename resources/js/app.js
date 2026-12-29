@@ -43,25 +43,39 @@ const pushControl = document.querySelector('[data-push-control]');
 if (pushControl) {
     const status = pushControl.querySelector('[data-push-status]');
     const indicator = pushControl.querySelector('[data-push-indicator]');
-    const enable = pushControl.querySelector('[data-push-enable]');
-    const disable = pushControl.querySelector('[data-push-disable]');
+    const toggle = pushControl.querySelector('[data-push-switch]');
+    const thumb = pushControl.querySelector('[data-push-thumb]');
     const publicKey = pushControl.dataset.publicKey;
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
     let registration;
     let subscriptionId;
+    let isSubscribed = false;
 
     const setStatus = (message, state = 'neutral') => {
         status.textContent = message;
         pushControl.dataset.pushState = state;
         indicator.className = {
-            active: 'mt-1 h-2 w-2 shrink-0 rounded-full bg-success-700',
-            warning: 'mt-1 h-2 w-2 shrink-0 rounded-full bg-warning-700',
-            error: 'mt-1 h-2 w-2 shrink-0 rounded-full bg-danger-700',
-        }[state] ?? 'mt-1 h-2 w-2 shrink-0 rounded-full bg-structural-400';
+            active: 'h-1.5 w-1.5 shrink-0 rounded-full bg-success-600',
+            warning: 'h-1.5 w-1.5 shrink-0 rounded-full bg-warning-600',
+            error: 'h-1.5 w-1.5 shrink-0 rounded-full bg-danger-600',
+        }[state] ?? 'h-1.5 w-1.5 shrink-0 rounded-full bg-soft-400';
     };
 
-    const setBusy = (button, isBusy) => {
-        button.disabled = isBusy;
+    const setSwitchUi = (checked, enabled = true) => {
+        isSubscribed = checked;
+        if (!toggle || !thumb) return;
+        toggle.disabled = !enabled;
+        toggle.setAttribute('aria-checked', checked ? 'true' : 'false');
+        toggle.setAttribute('aria-label', checked ? 'Nonaktifkan notifikasi browser' : 'Aktifkan notifikasi browser');
+        toggle.classList.toggle('bg-primary-700', checked);
+        toggle.classList.toggle('border-primary-700', checked);
+        toggle.classList.toggle('bg-canvas-200', !checked);
+        toggle.classList.toggle('border-line-200', !checked);
+        thumb.style.transform = checked ? 'translateX(20px)' : 'translateX(0px)';
+    };
+
+    const setBusy = (isBusy) => {
+        if (toggle) toggle.disabled = isBusy;
         pushControl.setAttribute('aria-busy', isBusy ? 'true' : 'false');
     };
 
@@ -93,9 +107,11 @@ if (pushControl) {
     };
 
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-        setStatus('Browser ini belum mendukung notifikasi browser.', 'warning');
+        setStatus('Browser belum mendukung.', 'warning');
+        setSwitchUi(false, false);
     } else if (!publicKey) {
-        setStatus('Notifikasi browser belum dikonfigurasi di server.', 'warning');
+        setStatus('Belum dikonfigurasi di server.', 'warning');
+        setSwitchUi(false, false);
     } else {
         navigator.serviceWorker.register('/service-worker.js')
             .then(async (worker) => {
@@ -104,64 +120,71 @@ if (pushControl) {
 
                 if (Notification.permission === 'granted' && existing) {
                     await sync(existing);
-                    setStatus('Notifikasi browser aktif.', 'active');
-                    disable.classList.remove('hidden');
+                    setStatus('Aktif di perangkat ini.', 'active');
+                    setSwitchUi(true, true);
                 } else if (Notification.permission === 'denied') {
-                    setStatus('Izin notifikasi ditolak di browser.', 'error');
+                    setStatus('Izin ditolak di browser.', 'error');
+                    setSwitchUi(false, false);
                 } else {
-                    setStatus('Aktifkan untuk menerima notifikasi saat aplikasi tidak terbuka.');
-                    enable.classList.remove('hidden');
+                    setStatus('Nonaktif.');
+                    setSwitchUi(false, true);
                 }
             })
-            .catch(() => setStatus('Service worker tidak dapat didaftarkan.', 'error'));
+            .catch(() => {
+                setStatus('Gagal mendaftarkan service worker.', 'error');
+                setSwitchUi(false, false);
+            });
 
-        enable.addEventListener('click', async () => {
-            setBusy(enable, true);
+        toggle?.addEventListener('click', async () => {
+            if (!registration) return;
+            setBusy(true);
 
-            try {
-                const permission = await Notification.requestPermission();
+            if (!isSubscribed) {
+                try {
+                    const permission = await Notification.requestPermission();
 
-                if (permission !== 'granted') {
-                    setStatus('Izin notifikasi tidak diberikan.', permission === 'denied' ? 'error' : 'warning');
-                    return;
+                    if (permission !== 'granted') {
+                        setStatus(
+                            permission === 'denied' ? 'Izin ditolak di browser.' : 'Izin tidak diberikan.',
+                            permission === 'denied' ? 'error' : 'warning'
+                        );
+                        setSwitchUi(false, permission !== 'denied');
+                        return;
+                    }
+
+                    const subscription = await registration.pushManager.subscribe({
+                        userVisibleOnly: true,
+                        applicationServerKey: base64UrlToUint8Array(publicKey),
+                    });
+
+                    await sync(subscription);
+                    setStatus('Aktif di perangkat ini.', 'active');
+                    setSwitchUi(true, true);
+                } catch (_) {
+                    setStatus('Gagal mengaktifkan notifikasi.', 'error');
+                    setSwitchUi(false, true);
+                } finally {
+                    pushControl.setAttribute('aria-busy', 'false');
                 }
+            } else {
+                try {
+                    const subscription = await registration.pushManager.getSubscription();
 
-                const subscription = await registration.pushManager.subscribe({
-                    userVisibleOnly: true,
-                    applicationServerKey: base64UrlToUint8Array(publicKey),
-                });
+                    if (subscriptionId) {
+                        await request(pushControl.dataset.destroyUrlTemplate.replace('__subscription__', subscriptionId), 'DELETE');
+                    }
 
-                await sync(subscription);
-                setStatus('Notifikasi browser aktif.', 'active');
-                enable.classList.add('hidden');
-                disable.classList.remove('hidden');
-            } catch (_) {
-                setStatus('Notifikasi browser gagal diaktifkan.', 'error');
-            } finally {
-                setBusy(enable, false);
-            }
-        });
+                    if (subscription) await subscription.unsubscribe();
 
-        disable.addEventListener('click', async () => {
-            setBusy(disable, true);
-
-            try {
-                const subscription = await registration.pushManager.getSubscription();
-
-                if (subscriptionId) {
-                    await request(pushControl.dataset.destroyUrlTemplate.replace('__subscription__', subscriptionId), 'DELETE');
+                    subscriptionId = undefined;
+                    setStatus('Nonaktif.');
+                    setSwitchUi(false, true);
+                } catch (_) {
+                    setStatus('Gagal menonaktifkan notifikasi.', 'error');
+                    setSwitchUi(true, true);
+                } finally {
+                    pushControl.setAttribute('aria-busy', 'false');
                 }
-
-                if (subscription) await subscription.unsubscribe();
-
-                subscriptionId = undefined;
-                setStatus('Notifikasi browser dinonaktifkan.');
-                disable.classList.add('hidden');
-                enable.classList.remove('hidden');
-            } catch (_) {
-                setStatus('Notifikasi browser gagal dinonaktifkan.', 'error');
-            } finally {
-                setBusy(disable, false);
             }
         });
     }
@@ -232,18 +255,33 @@ mediaGuards.forEach((input) => {
     }
 });
 
-const profileMenu = document.querySelector('[data-profile-menu]');
+const headerMenus = [
+    document.querySelector('[data-profile-menu]'),
+    document.querySelector('[data-notification-menu]'),
+].filter(Boolean);
 
-if (profileMenu) {
+if (headerMenus.length > 0) {
+    headerMenus.forEach((menu) => {
+        menu.addEventListener('toggle', () => {
+            if (!menu.open) return;
+            headerMenus.forEach((other) => {
+                if (other !== menu && other.open) other.open = false;
+            });
+        });
+    });
+
     document.addEventListener('click', (event) => {
-        if (profileMenu.open && !profileMenu.contains(event.target)) {
-            profileMenu.open = false;
-        }
+        headerMenus.forEach((menu) => {
+            if (menu.open && !menu.contains(event.target)) {
+                menu.open = false;
+            }
+        });
     });
 
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && profileMenu.open) {
-            profileMenu.open = false;
-        }
+        if (event.key !== 'Escape') return;
+        headerMenus.forEach((menu) => {
+            if (menu.open) menu.open = false;
+        });
     });
 }
