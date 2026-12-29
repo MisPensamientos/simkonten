@@ -120,6 +120,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
         Route::get('/publications', [ReportController::class, 'publications'])->name('publications');
         Route::get('/performance', [ReportController::class, 'performance'])->name('performance');
         Route::post('/performance/refresh', [ReportController::class, 'refreshPerformance'])->name('performance.refresh');
+        Route::get('/{type}/pdf', [ReportController::class, 'pdf'])
+            ->whereIn('type', ['contents', 'activity-logs', 'schedules', 'publications', 'performance'])
+            ->name('pdf');
     });
 
     Route::prefix('instagram-accounts')->name('instagram-accounts.')->group(function () {
