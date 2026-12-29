@@ -8,7 +8,12 @@
     $revisionItems = $tasks->where('status', 'REVISION')->values();
     $draftItems = $tasks->where('status', 'DRAFT')->values();
     $publicationTotal = collect($publicationTrend)->sum('count');
-    $publicationMax = max(1, (int) collect($publicationTrend)->max('count'));
+    $createdTotal = collect($publicationTrend)->sum('created');
+    $publicationMax = max(
+        1,
+        (int) collect($publicationTrend)->max('count'),
+        (int) collect($publicationTrend)->max('created')
+    );
     $statusTotal = max(1, (int) array_sum($donutStatus));
     $statusPercent = fn (int $value): float => round(($value / $statusTotal) * 100, 1);
 @endphp
@@ -103,12 +108,16 @@
             $areaCoords = [];
             foreach ($publicationTrend as $idx => $point) {
                 $x = round($padLeft + ($idx * $stepX), 1);
-                $ratio = $publicationMax > 0 ? ($point['count'] / $publicationMax) : 0;
-                $y = round($padTop + $plotHeight - ($ratio * $plotHeight), 1);
+                $pubCount = (int) ($point['count'] ?? 0);
+                $createdCount = (int) ($point['created'] ?? 0);
+                $yPub = round($padTop + $plotHeight - (($pubCount / $publicationMax) * $plotHeight), 1);
+                $yCreated = round($padTop + $plotHeight - (($createdCount / $publicationMax) * $plotHeight), 1);
                 $areaCoords[] = [
                     'x' => $x,
-                    'y' => $y,
-                    'count' => (int) $point['count'],
+                    'y' => $yPub,
+                    'y_created' => $yCreated,
+                    'count' => $pubCount,
+                    'created' => $createdCount,
                     'label' => $point['label'],
                     'short_label' => $point['short_label'],
                 ];
@@ -119,30 +128,34 @@
             $lastX = $areaCoords[count($areaCoords) - 1]['x'] ?? ($padLeft + $plotWidth);
 
             $linePath = '';
+            $createdLinePath = '';
             if (count($areaCoords) > 0) {
                 $linePath = "M {$areaCoords[0]['x']},{$areaCoords[0]['y']}";
+                $createdLinePath = "M {$areaCoords[0]['x']},{$areaCoords[0]['y_created']}";
                 for ($i = 1, $total = count($areaCoords); $i < $total; $i++) {
                     $curr = $areaCoords[$i];
                     $linePath .= " L {$curr['x']},{$curr['y']}";
+                    $createdLinePath .= " L {$curr['x']},{$curr['y_created']}";
                 }
             }
             $areaPath = $linePath !== ''
                 ? "{$linePath} L {$lastX},{$baselineY} L {$firstX},{$baselineY} Z"
                 : '';
+            $createdAreaPath = $createdLinePath !== ''
+                ? "{$createdLinePath} L {$lastX},{$baselineY} L {$firstX},{$baselineY} Z"
+                : '';
 
-            $yTicks = $publicationMax > 1
-                ? [
-                    ['step' => 0.0, 'label' => (int) $publicationMax],
-                    ['step' => 0.5, 'label' => (int) round($publicationMax / 2)],
-                    ['step' => 1.0, 'label' => 0],
-                ]
-                : [
-                    ['step' => 0.0, 'label' => max(1, (int) $publicationMax)],
-                    ['step' => 1.0, 'label' => 0],
-                ];
+            $yTickSteps = $publicationMax >= 4
+                ? [0.0, 0.25, 0.5, 0.75, 1.0]
+                : ($publicationMax >= 2 ? [0.0, 0.5, 1.0] : [0.0, 1.0]);
+            $yTicks = array_map(fn (float $step) => [
+                'step' => $step,
+                'label' => (int) round($publicationMax * (1 - $step)),
+            ], $yTickSteps);
 
             $areaPointsPayload = array_map(fn ($p) => [
                 'count' => $p['count'],
+                'created' => $p['created'],
                 'label' => $p['label'],
                 'short_label' => $p['short_label'],
             ], $areaCoords);
@@ -153,9 +166,22 @@
                 <a href="{{ route('admin.contents.index') }}" class="text-[11px] font-medium text-primary-700 hover:underline">Konten saya</a>
             </x-slot:actions>
 
-            <div class="flex items-baseline justify-between gap-4">
-                <p class="text-[26px] font-semibold leading-none tracking-tight text-navy-900 tabular-nums">{{ number_format($publicationTotal) }}</p>
-                <p data-area-summary-label data-default-label="7 hari terakhir (WITA)" class="text-[11px] text-soft-500">7 hari terakhir (WITA)</p>
+            <div class="flex flex-wrap items-baseline justify-between gap-3">
+                <div class="flex items-baseline gap-2.5">
+                    <p class="text-[26px] font-semibold leading-none tracking-tight text-navy-900 tabular-nums">{{ number_format($createdTotal) }}</p>
+                    <span class="text-[11.5px] text-soft-500">konten · <strong class="font-semibold text-navy-900 tabular-nums">{{ number_format($publicationTotal) }}</strong> terbit</span>
+                </div>
+                <div class="flex items-center gap-3 text-[11px] text-soft-500">
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="h-2 w-2 rounded-full bg-primary-500" aria-hidden="true"></span>
+                        Konten
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="h-2 w-2 rounded-full bg-success-600" aria-hidden="true"></span>
+                        Terbit
+                    </span>
+                    <span data-area-summary-label data-default-label="30 hari (WITA)" class="hidden sm:inline">30 hari (WITA)</span>
+                </div>
             </div>
 
             <div
@@ -167,15 +193,19 @@
                 <svg
                     data-dashboard-area-chart
                     viewBox="0 0 {{ $chartWidth }} {{ $chartHeight }}"
-                    class="block h-[200px] w-full overflow-visible"
+                    class="block h-[220px] w-full overflow-visible"
                     role="img"
                     tabindex="0"
-                    aria-label="Area chart aktivitas publikasi saya tujuh hari terakhir"
+                    aria-label="Area chart aktivitas konten dan publikasi saya 30 hari terakhir"
                 >
                     <defs>
+                        <linearGradient id="simkontenWorkspaceCreatedFill" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="var(--color-primary-500)" stop-opacity="0.32" />
+                            <stop offset="100%" stop-color="var(--color-primary-500)" stop-opacity="0" />
+                        </linearGradient>
                         <linearGradient id="simkontenWorkspaceAreaFill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="var(--color-primary-600)" stop-opacity="0.34" />
-                            <stop offset="100%" stop-color="var(--color-primary-600)" stop-opacity="0" />
+                            <stop offset="0%" stop-color="var(--color-success-600)" stop-opacity="0.22" />
+                            <stop offset="100%" stop-color="var(--color-success-600)" stop-opacity="0" />
                         </linearGradient>
                     </defs>
 
@@ -197,19 +227,31 @@
                                 y="{{ $gy + 3.5 }}"
                                 text-anchor="end"
                                 fill="var(--color-soft-500)"
-                                font-size="11"
+                                font-size="10.5"
                             >{{ $tick['label'] }}</text>
                         @endforeach
                     </g>
 
+                    @if ($createdAreaPath !== '')
+                        <path data-created-fill-path d="{{ $createdAreaPath }}" fill="url(#simkontenWorkspaceCreatedFill)" />
+                        <path
+                            data-created-line-path
+                            d="{{ $createdLinePath }}"
+                            fill="none"
+                            stroke="var(--color-primary-500)"
+                            stroke-width="2"
+                            stroke-linecap="square"
+                            stroke-linejoin="miter"
+                        />
+                    @endif
                     @if ($areaPath !== '')
                         <path data-area-fill-path d="{{ $areaPath }}" fill="url(#simkontenWorkspaceAreaFill)" />
                         <path
                             data-area-line-path
                             d="{{ $linePath }}"
                             fill="none"
-                            stroke="var(--color-primary-600)"
-                            stroke-width="2.4"
+                            stroke="var(--color-success-600)"
+                            stroke-width="2"
                             stroke-linecap="square"
                             stroke-linejoin="miter"
                         />
@@ -227,11 +269,13 @@
                         class="pointer-events-none transition-opacity duration-100"
                     />
                     <circle
-                        data-area-halo
+                        data-created-active-dot
                         cx="0"
                         cy="0"
-                        r="8"
-                        fill="var(--color-primary-600)"
+                        r="4"
+                        fill="var(--color-primary-500)"
+                        stroke="var(--color-surface)"
+                        stroke-width="2"
                         opacity="0"
                         class="pointer-events-none transition-opacity duration-100"
                     />
@@ -240,7 +284,7 @@
                         cx="0"
                         cy="0"
                         r="4"
-                        fill="var(--color-primary-600)"
+                        fill="var(--color-success-600)"
                         stroke="var(--color-surface)"
                         stroke-width="2"
                         opacity="0"
@@ -249,17 +293,19 @@
 
                     <g data-area-points-layer>
                         @foreach ($areaCoords as $idx => $pt)
-                            <g data-area-node="{{ $idx }}" class="cursor-pointer">
-                                <title>{{ $pt['label'] }}: {{ $pt['count'] }} publikasi</title>
+                            @php
+                                $showXLabel = ($idx % 5 === 0 && $idx <= count($areaCoords) - 4) || $idx === count($areaCoords) - 1;
+                            @endphp
+                            @if ($showXLabel)
                                 <text
                                     data-area-xlabel="{{ $idx }}"
                                     x="{{ $pt['x'] }}"
                                     y="{{ $chartHeight - 8 }}"
-                                    text-anchor="middle"
+                                    text-anchor="{{ $idx === count($areaCoords) - 1 ? 'end' : ($idx === 0 ? 'start' : 'middle') }}"
                                     fill="var(--color-soft-500)"
-                                    font-size="11"
+                                    font-size="10.5"
                                 >{{ $pt['short_label'] }}</text>
-                            </g>
+                            @endif
                         @endforeach
                     </g>
                 </svg>
@@ -268,15 +314,24 @@
                     data-area-tooltip
                     role="status"
                     aria-live="polite"
-                    class="pointer-events-none absolute top-0 left-0 z-20 hidden min-w-[148px] -translate-x-1/2 -translate-y-full rounded-lg border border-line-200 bg-surface px-3 py-2 text-[11.5px] leading-snug text-navy-900 shadow-md"
+                    class="pointer-events-none absolute top-0 left-0 z-20 hidden min-w-[168px] -translate-x-1/2 -translate-y-full rounded-lg border border-line-200 bg-surface px-3 py-2 text-[11.5px] leading-snug text-navy-900 shadow-md"
                 >
-                    <p data-area-tooltip-date class="mb-1 font-semibold text-navy-900"></p>
-                    <div class="flex items-center justify-between gap-4">
-                        <span class="flex items-center gap-1.5 text-soft-500">
-                            <span class="h-2 w-2 rounded-full bg-primary-600" aria-hidden="true"></span>
-                            Publikasi
-                        </span>
-                        <span data-area-tooltip-count class="font-semibold tabular-nums text-navy-900"></span>
+                    <p data-area-tooltip-date class="mb-1.5 font-semibold text-navy-900"></p>
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between gap-4">
+                            <span class="flex items-center gap-1.5 text-soft-500">
+                                <span class="h-2 w-2 rounded-full bg-primary-500" aria-hidden="true"></span>
+                                Konten dibuat
+                            </span>
+                            <span data-area-tooltip-created class="font-semibold tabular-nums text-navy-900"></span>
+                        </div>
+                        <div class="flex items-center justify-between gap-4">
+                            <span class="flex items-center gap-1.5 text-soft-500">
+                                <span class="h-2 w-2 rounded-full bg-success-600" aria-hidden="true"></span>
+                                Terbit
+                            </span>
+                            <span data-area-tooltip-count class="font-semibold tabular-nums text-navy-900"></span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -492,13 +547,16 @@
                 const svg = areaWrap.querySelector('[data-dashboard-area-chart]');
                 const fillPath = areaWrap.querySelector('[data-area-fill-path]');
                 const linePath = areaWrap.querySelector('[data-area-line-path]');
+                const createdFillPath = areaWrap.querySelector('[data-created-fill-path]');
+                const createdLinePath = areaWrap.querySelector('[data-created-line-path]');
                 const gridLines = Array.from(areaWrap.querySelectorAll('[data-grid-line]'));
                 const crosshair = areaWrap.querySelector('[data-area-crosshair]');
-                const halo = areaWrap.querySelector('[data-area-halo]');
                 const activeDot = areaWrap.querySelector('[data-area-active-dot]');
+                const createdActiveDot = areaWrap.querySelector('[data-created-active-dot]');
                 const tooltip = areaWrap.querySelector('[data-area-tooltip]');
                 const tooltipDate = areaWrap.querySelector('[data-area-tooltip-date]');
                 const tooltipCount = areaWrap.querySelector('[data-area-tooltip-count]');
+                const tooltipCreated = areaWrap.querySelector('[data-area-tooltip-created]');
                 const summaryLabel = areaWrap.closest('section, div.rounded-surface')?.querySelector('[data-area-summary-label]');
 
                 const pointsData = JSON.parse(areaWrap.dataset.areaPoints || '[]');
@@ -526,18 +584,23 @@
 
                     coords = pointsData.map((pt, idx) => {
                         const x = Math.round((padLeft + idx * stepX) * 10) / 10;
-                        const y = Math.round((padTop + plotHeight - (pt.count / maxVal) * plotHeight) * 10) / 10;
-                        return { ...pt, x, y };
+                        const y = Math.round((padTop + plotHeight - ((pt.count || 0) / maxVal) * plotHeight) * 10) / 10;
+                        const yCreated = Math.round((padTop + plotHeight - ((pt.created || 0) / maxVal) * plotHeight) * 10) / 10;
+                        return { ...pt, x, y, yCreated };
                     });
 
                     if (coords.length > 0 && linePath && fillPath) {
-                        let d = `M ${coords[0].x},${coords[0].y}`;
+                        let dPub = `M ${coords[0].x},${coords[0].y}`;
+                        let dCreated = `M ${coords[0].x},${coords[0].yCreated}`;
                         for (let i = 1; i < coords.length; i++) {
                             const curr = coords[i];
-                            d += ` L ${curr.x},${curr.y}`;
+                            dPub += ` L ${curr.x},${curr.y}`;
+                            dCreated += ` L ${curr.x},${curr.yCreated}`;
                         }
-                        linePath.setAttribute('d', d);
-                        fillPath.setAttribute('d', `${d} L ${coords[coords.length - 1].x},${baselineY} L ${coords[0].x},${baselineY} Z`);
+                        linePath.setAttribute('d', dPub);
+                        fillPath.setAttribute('d', `${dPub} L ${coords[coords.length - 1].x},${baselineY} L ${coords[0].x},${baselineY} Z`);
+                        createdLinePath?.setAttribute('d', dCreated);
+                        createdFillPath?.setAttribute('d', `${dCreated} L ${coords[coords.length - 1].x},${baselineY} L ${coords[0].x},${baselineY} Z`);
                     }
 
                     coords.forEach((pt, idx) => {
@@ -553,11 +616,11 @@
                 const hidePoint = () => {
                     activeIdx = -1;
                     crosshair?.setAttribute('opacity', '0');
-                    halo?.setAttribute('opacity', '0');
                     activeDot?.setAttribute('opacity', '0');
+                    createdActiveDot?.setAttribute('opacity', '0');
                     tooltip?.classList.add('hidden');
                     if (summaryLabel) {
-                        summaryLabel.textContent = summaryLabel.dataset.defaultLabel || '7 hari terakhir (WITA)';
+                        summaryLabel.textContent = summaryLabel.dataset.defaultLabel || '30 hari (WITA)';
                     }
                 };
 
@@ -570,9 +633,9 @@
                     crosshair?.setAttribute('x2', String(pt.x));
                     crosshair?.setAttribute('opacity', '1');
 
-                    halo?.setAttribute('cx', String(pt.x));
-                    halo?.setAttribute('cy', String(pt.y));
-                    halo?.setAttribute('opacity', '0.18');
+                    createdActiveDot?.setAttribute('cx', String(pt.x));
+                    createdActiveDot?.setAttribute('cy', String(pt.yCreated));
+                    createdActiveDot?.setAttribute('opacity', '1');
 
                     activeDot?.setAttribute('cx', String(pt.x));
                     activeDot?.setAttribute('cy', String(pt.y));
@@ -580,17 +643,19 @@
 
                     if (tooltip && tooltipDate && tooltipCount) {
                         tooltipDate.textContent = pt.label;
-                        tooltipCount.textContent = String(pt.count);
+                        tooltipCount.textContent = String(pt.count ?? 0);
+                        if (tooltipCreated) tooltipCreated.textContent = String(pt.created ?? 0);
                         tooltip.classList.remove('hidden');
 
-                        const clampedX = Math.max(78, Math.min(currentWidth - 78, pt.x));
-                        const topY = Math.max(54, pt.y - 12);
+                        const clampedX = Math.max(92, Math.min(currentWidth - 92, pt.x));
+                        const minY = Math.min(pt.y, pt.yCreated);
+                        const topY = Math.max(76, minY - 12);
                         tooltip.style.left = `${clampedX}px`;
                         tooltip.style.top = `${topY}px`;
                     }
 
                     if (summaryLabel) {
-                        summaryLabel.textContent = `${pt.label} · ${pt.count} publikasi`;
+                        summaryLabel.textContent = pt.label;
                     }
                 };
 

@@ -31,21 +31,36 @@ class WorkspaceDashboardController extends Controller
             'published' => (int) $counts->get(Content::STATUS_PUBLISHED, 0),
         ];
 
+        $windowDays = 30;
+        $windowStartWita = now()->subDays($windowDays - 1)->setTimezone(TimezoneService::TIMEZONE_WITA)->startOfDay();
+        $windowStartUtc = $windowStartWita->copy()->utc();
+
+        $publishedByDay = Publication::query()
+            ->whereHas('content', fn ($q) => $q->where('created_by', $userId))
+            ->whereNotNull('published_at')
+            ->where('published_at', '>=', $windowStartUtc)
+            ->get(['published_at'])
+            ->groupBy(fn (Publication $pub) => $pub->published_at->copy()->setTimezone(TimezoneService::TIMEZONE_WITA)->format('Y-m-d'))
+            ->map->count();
+
+        $createdByDay = Content::query()
+            ->where('created_by', $userId)
+            ->where('created_at', '>=', $windowStartUtc)
+            ->get(['created_at'])
+            ->groupBy(fn (Content $content) => $content->created_at->copy()->setTimezone(TimezoneService::TIMEZONE_WITA)->format('Y-m-d'))
+            ->map->count();
+
         $publicationTrend = [];
-        for ($i = 6; $i >= 0; $i--) {
+        for ($i = $windowDays - 1; $i >= 0; $i--) {
             $day = now()->subDays($i)->setTimezone(TimezoneService::TIMEZONE_WITA);
-            $dayStart = $day->copy()->startOfDay()->utc();
-            $dayEnd = $dayStart->copy()->addDay();
+            $dateKey = $day->format('Y-m-d');
 
             $publicationTrend[] = [
-                'date' => $day->format('Y-m-d'),
-                'label' => $day->translatedFormat('d M'),
-                'short_label' => $day->format('d/m'),
-                'count' => Publication::query()
-                    ->whereHas('content', fn ($q) => $q->where('created_by', $userId))
-                    ->where('published_at', '>=', $dayStart)
-                    ->where('published_at', '<', $dayEnd)
-                    ->count(),
+                'date' => $dateKey,
+                'label' => $day->translatedFormat('d M Y'),
+                'short_label' => $day->translatedFormat('j M'),
+                'created' => (int) ($createdByDay[$dateKey] ?? 0),
+                'count' => (int) ($publishedByDay[$dateKey] ?? 0),
             ];
         }
 
