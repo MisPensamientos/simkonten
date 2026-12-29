@@ -16,11 +16,27 @@
         description="Tinjau persetujuan aktivasi pendaftar baru serta kelola hak akses pengguna SIMKONTEN."
     />
 
-    <section class="grid grid-cols-2 divide-line-100 overflow-hidden rounded-surface border border-line-100 bg-surface sm:grid-cols-4 sm:divide-x">
-        <x-ui.stat label="Total pengguna" :value="number_format($totalUsers)" meta="Semua akun" />
-        <x-ui.stat label="Admin" :value="number_format($totalAdmin)" meta="Peran aktif" />
-        <x-ui.stat label="Aktif" :value="number_format($activeUsers)" meta="Dapat masuk" />
-        <x-ui.stat label="Menunggu / Nonaktif" :value="number_format($inactiveUsers)" meta="Perlu persetujuan" />
+    <section aria-label="Ringkasan pengguna" class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div class="rounded-surface border border-line-200 bg-surface px-5 py-4">
+            <p class="text-xs font-medium text-soft-500">Total pengguna</p>
+            <p class="mt-1.5 text-[26px] font-semibold leading-none tracking-tight text-navy-900 tabular-nums">{{ number_format($totalUsers) }}</p>
+            <p class="mt-1.5 text-xs text-soft-500">Semua akun</p>
+        </div>
+        <div class="rounded-surface border border-line-200 bg-surface px-5 py-4">
+            <p class="text-xs font-medium text-soft-500">Admin</p>
+            <p class="mt-1.5 text-[26px] font-semibold leading-none tracking-tight text-navy-900 tabular-nums">{{ number_format($totalAdmin) }}</p>
+            <p class="mt-1.5 text-xs text-soft-500">Peran aktif</p>
+        </div>
+        <div class="rounded-surface border border-line-200 bg-surface px-5 py-4">
+            <p class="text-xs font-medium text-soft-500">Aktif</p>
+            <p class="mt-1.5 text-[26px] font-semibold leading-none tracking-tight text-success-700 tabular-nums">{{ number_format($activeUsers) }}</p>
+            <p class="mt-1.5 text-xs text-soft-500">Dapat masuk</p>
+        </div>
+        <div class="rounded-surface border border-line-200 bg-surface px-5 py-4">
+            <p class="text-xs font-medium text-soft-500">Menunggu / Nonaktif</p>
+            <p class="mt-1.5 text-[26px] font-semibold leading-none tracking-tight {{ $inactiveUsers > 0 ? 'text-warning-700' : 'text-navy-900' }} tabular-nums">{{ number_format($inactiveUsers) }}</p>
+            <p class="mt-1.5 text-xs text-soft-500">Perlu persetujuan</p>
+        </div>
     </section>
 
     <section class="rounded-surface border border-line-100 bg-surface p-5 space-y-4">
