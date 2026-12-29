@@ -227,6 +227,7 @@ class ContentFileController extends Controller
 
     /**
      * Menyajikan file materi secara publik via temporary signed URL untuk platform publishing (Composio/Meta).
+     * Meta Instagram Graph API hanya menerima gambar JPEG, sehingga PNG/WEBP/GIF dikonversi otomatis ke JPEG.
      */
     public function serveSigned(Request $request, ContentFile $contentFile)
     {
@@ -236,17 +237,76 @@ class ContentFileController extends Controller
             abort(404, 'File fisik tidak ditemukan pada server.');
         }
 
+        $absolutePath = $disk->path($contentFile->file_path);
         $mimeType = strtolower((string) $contentFile->file_type);
         $inline = in_array($mimeType, self::INLINE_MIME_TYPES, true);
 
         $fileName = preg_replace('/[\x00-\x1F\x7F]/', '', basename((string) $contentFile->file_name)) ?: 'file';
         $fileName = addcslashes($fileName, '"\\');
 
-        return response()->file($disk->path($contentFile->file_path), [
+        if (in_array($mimeType, ['image/png', 'image/webp', 'image/gif'], true)) {
+            $jpegBinary = $this->convertImageToJpeg($absolutePath, $mimeType);
+            if ($jpegBinary !== null) {
+                $jpegName = preg_replace('/\.[^.]+$/', '', $fileName).'.jpg';
+
+                return response($jpegBinary, 200, [
+                    'Content-Type' => 'image/jpeg',
+                    'Content-Length' => (string) strlen($jpegBinary),
+                    'Content-Disposition' => 'inline; filename="'.$jpegName.'"',
+                    'X-Content-Type-Options' => 'nosniff',
+                ]);
+            }
+        }
+
+        return response()->file($absolutePath, [
             'Content-Type' => $inline ? $mimeType : 'application/octet-stream',
             'Content-Disposition' => ($inline ? 'inline' : 'attachment').'; filename="'.$fileName.'"',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    /**
+     * Konversi gambar PNG/WEBP/GIF menjadi JPEG (latar putih untuk alpha) agar diterima Instagram Graph API.
+     */
+    private function convertImageToJpeg(string $absolutePath, string $mimeType): ?string
+    {
+        if (! function_exists('imagejpeg')) {
+            return null;
+        }
+
+        $source = match ($mimeType) {
+            'image/png' => function_exists('imagecreatefrompng') ? @imagecreatefrompng($absolutePath) : false,
+            'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($absolutePath) : false,
+            'image/gif' => function_exists('imagecreatefromgif') ? @imagecreatefromgif($absolutePath) : false,
+            default => false,
+        };
+
+        if ($source === false) {
+            return null;
+        }
+
+        $width = imagesx($source);
+        $height = imagesy($source);
+        $canvas = imagecreatetruecolor($width, $height);
+
+        if ($canvas === false) {
+            imagedestroy($source);
+
+            return null;
+        }
+
+        $white = imagecolorallocate($canvas, 255, 255, 255);
+        imagefilledrectangle($canvas, 0, 0, $width, $height, $white);
+        imagecopy($canvas, $source, 0, 0, 0, 0, $width, $height);
+
+        ob_start();
+        imagejpeg($canvas, null, 92);
+        $jpegBinary = ob_get_clean();
+
+        imagedestroy($source);
+        imagedestroy($canvas);
+
+        return is_string($jpegBinary) && $jpegBinary !== '' ? $jpegBinary : null;
     }
 
     /**

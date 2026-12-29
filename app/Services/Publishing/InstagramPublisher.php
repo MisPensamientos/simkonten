@@ -166,6 +166,7 @@ class InstagramPublisher
     ): string {
         $files = $this->mediaUrlResolver->resolveFiles($content);
         $childContainerIds = [];
+        $hasVideoChild = false;
 
         foreach ($files as $slideFile) {
             $slideUrl = $this->mediaUrlResolver->resolveUrl($slideFile);
@@ -173,6 +174,10 @@ class InstagramPublisher
                 $slideFile->file_type ?? '',
                 $slideFile->file_name ?? ''
             );
+
+            if ($kind === 'video') {
+                $hasVideoChild = true;
+            }
 
             $childParams = $kind === 'video'
                 ? [
@@ -212,6 +217,8 @@ class InstagramPublisher
             ],
             $connectedAccountId,
             $composioUserId,
+            maxAttempts: $hasVideoChild ? 5 : 3,
+            retryDelaySeconds: $hasVideoChild ? 6 : 4,
         );
 
         return (string) ($parentResponse['data']['id'] ?? '');
@@ -226,15 +233,42 @@ class InstagramPublisher
         array $mediaParams,
         ?string $connectedAccountId,
         ?string $composioUserId,
+        int $maxAttempts = 3,
+        int $retryDelaySeconds = 4,
     ): array {
-        return $connectedAccountId !== null
-            ? $this->composioClient->postIgUserMedia(
-                $targetIgUserId,
-                $mediaParams,
-                $connectedAccountId,
-                $composioUserId,
-            )
-            : $this->composioClient->postIgUserMedia($targetIgUserId, $mediaParams);
+        $attempt = 0;
+
+        while (true) {
+            $attempt++;
+
+            try {
+                return $connectedAccountId !== null
+                    ? $this->composioClient->postIgUserMedia(
+                        $targetIgUserId,
+                        $mediaParams,
+                        $connectedAccountId,
+                        $composioUserId,
+                    )
+                    : $this->composioClient->postIgUserMedia($targetIgUserId, $mediaParams);
+            } catch (ComposioExecutionException $e) {
+                if ($attempt >= $maxAttempts || ! $this->isTransientContainerError($e->getMessage())) {
+                    throw $e;
+                }
+
+                sleep($retryDelaySeconds);
+            }
+        }
+    }
+
+    private function isTransientContainerError(string $message): bool
+    {
+        $lower = strtolower($message);
+
+        return str_contains($lower, 'status 500')
+            || str_contains($lower, 'unexpected error')
+            || str_contains($lower, 'media id is not available')
+            || str_contains($lower, 'not ready')
+            || str_contains($lower, 'please retry');
     }
 
     /**
