@@ -122,10 +122,8 @@
             if (count($areaCoords) > 0) {
                 $linePath = "M {$areaCoords[0]['x']},{$areaCoords[0]['y']}";
                 for ($i = 1, $total = count($areaCoords); $i < $total; $i++) {
-                    $prev = $areaCoords[$i - 1];
                     $curr = $areaCoords[$i];
-                    $midX = round(($prev['x'] + $curr['x']) / 2, 1);
-                    $linePath .= " C {$midX},{$prev['y']} {$midX},{$curr['y']} {$curr['x']},{$curr['y']}";
+                    $linePath .= " L {$curr['x']},{$curr['y']}";
                 }
             }
             $areaPath = $linePath !== ''
@@ -176,9 +174,8 @@
                 >
                     <defs>
                         <linearGradient id="simkontenWorkspaceAreaFill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="var(--color-primary-600)" stop-opacity="0.42" />
-                            <stop offset="55%" stop-color="var(--color-primary-600)" stop-opacity="0.18" />
-                            <stop offset="100%" stop-color="var(--color-primary-600)" stop-opacity="0.02" />
+                            <stop offset="0%" stop-color="var(--color-primary-600)" stop-opacity="0.34" />
+                            <stop offset="100%" stop-color="var(--color-primary-600)" stop-opacity="0" />
                         </linearGradient>
                     </defs>
 
@@ -191,16 +188,16 @@
                                 y1="{{ $gy }}"
                                 x2="{{ $chartWidth - $padRight }}"
                                 y2="{{ $gy }}"
-                                stroke="{{ $tick['step'] === 1.0 ? 'var(--color-line-200)' : 'var(--color-line-100)' }}"
-                                @if ($tick['step'] < 1.0) stroke-dasharray="3 4" @endif
+                                stroke="var(--color-line-100)"
+                                stroke-dasharray="3 3"
                                 stroke-width="1"
                             />
                             <text
                                 x="{{ $padLeft - 8 }}"
-                                y="{{ $gy + 3 }}"
+                                y="{{ $gy + 3.5 }}"
                                 text-anchor="end"
                                 fill="var(--color-soft-500)"
-                                font-size="10"
+                                font-size="11"
                             >{{ $tick['label'] }}</text>
                         @endforeach
                     </g>
@@ -211,10 +208,10 @@
                             data-area-line-path
                             d="{{ $linePath }}"
                             fill="none"
-                            stroke="var(--color-primary-700)"
-                            stroke-width="2.25"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
+                            stroke="var(--color-primary-600)"
+                            stroke-width="2.4"
+                            stroke-linecap="square"
+                            stroke-linejoin="miter"
                         />
                     @endif
 
@@ -224,54 +221,43 @@
                         y1="{{ $padTop }}"
                         x2="0"
                         y2="{{ $baselineY }}"
-                        stroke="var(--color-primary-600)"
-                        stroke-dasharray="3 3"
+                        stroke="var(--color-line-200)"
                         stroke-width="1"
                         opacity="0"
-                        class="pointer-events-none transition-opacity duration-150"
+                        class="pointer-events-none transition-opacity duration-100"
                     />
                     <circle
                         data-area-halo
                         cx="0"
                         cy="0"
-                        r="10"
+                        r="8"
                         fill="var(--color-primary-600)"
                         opacity="0"
-                        class="pointer-events-none transition-opacity duration-150"
+                        class="pointer-events-none transition-opacity duration-100"
+                    />
+                    <circle
+                        data-area-active-dot
+                        cx="0"
+                        cy="0"
+                        r="4"
+                        fill="var(--color-primary-600)"
+                        stroke="var(--color-surface)"
+                        stroke-width="2"
+                        opacity="0"
+                        class="pointer-events-none transition-opacity duration-100"
                     />
 
                     <g data-area-points-layer>
                         @foreach ($areaCoords as $idx => $pt)
                             <g data-area-node="{{ $idx }}" class="cursor-pointer">
                                 <title>{{ $pt['label'] }}: {{ $pt['count'] }} publikasi</title>
-                                <circle
-                                    data-area-dot="{{ $idx }}"
-                                    cx="{{ $pt['x'] }}"
-                                    cy="{{ $pt['y'] }}"
-                                    r="3.5"
-                                    fill="var(--color-surface)"
-                                    stroke="var(--color-primary-700)"
-                                    stroke-width="2"
-                                    class="transition-all duration-150"
-                                />
-                                @if ($pt['count'] > 0)
-                                    <text
-                                        data-area-val="{{ $idx }}"
-                                        x="{{ $pt['x'] }}"
-                                        y="{{ max(12, $pt['y'] - 9) }}"
-                                        text-anchor="middle"
-                                        fill="var(--color-navy-900)"
-                                        font-size="10"
-                                        font-weight="600"
-                                    >{{ $pt['count'] }}</text>
-                                @endif
                                 <text
                                     data-area-xlabel="{{ $idx }}"
                                     x="{{ $pt['x'] }}"
                                     y="{{ $chartHeight - 8 }}"
                                     text-anchor="middle"
                                     fill="var(--color-soft-500)"
-                                    font-size="10"
+                                    font-size="11"
                                 >{{ $pt['short_label'] }}</text>
                             </g>
                         @endforeach
@@ -282,10 +268,16 @@
                     data-area-tooltip
                     role="status"
                     aria-live="polite"
-                    class="pointer-events-none absolute top-0 left-0 z-20 hidden -translate-x-1/2 -translate-y-full rounded-control bg-strong px-2.5 py-1.5 text-[11px] leading-tight text-primary-foreground shadow-surface"
+                    class="pointer-events-none absolute top-0 left-0 z-20 hidden min-w-[148px] -translate-x-1/2 -translate-y-full rounded-lg border border-line-200 bg-surface px-3 py-2 text-[11.5px] leading-snug text-navy-900 shadow-md"
                 >
-                    <p data-area-tooltip-date class="font-medium opacity-85"></p>
-                    <p data-area-tooltip-count class="mt-0.5 font-semibold tabular-nums"></p>
+                    <p data-area-tooltip-date class="mb-1 font-semibold text-navy-900"></p>
+                    <div class="flex items-center justify-between gap-4">
+                        <span class="flex items-center gap-1.5 text-soft-500">
+                            <span class="h-2 w-2 rounded-full bg-primary-600" aria-hidden="true"></span>
+                            Publikasi
+                        </span>
+                        <span data-area-tooltip-count class="font-semibold tabular-nums text-navy-900"></span>
+                    </div>
                 </div>
             </div>
         </x-ui.panel>
@@ -503,6 +495,7 @@
                 const gridLines = Array.from(areaWrap.querySelectorAll('[data-grid-line]'));
                 const crosshair = areaWrap.querySelector('[data-area-crosshair]');
                 const halo = areaWrap.querySelector('[data-area-halo]');
+                const activeDot = areaWrap.querySelector('[data-area-active-dot]');
                 const tooltip = areaWrap.querySelector('[data-area-tooltip]');
                 const tooltipDate = areaWrap.querySelector('[data-area-tooltip-date]');
                 const tooltipCount = areaWrap.querySelector('[data-area-tooltip-count]');
@@ -540,23 +533,15 @@
                     if (coords.length > 0 && linePath && fillPath) {
                         let d = `M ${coords[0].x},${coords[0].y}`;
                         for (let i = 1; i < coords.length; i++) {
-                            const prev = coords[i - 1];
                             const curr = coords[i];
-                            const midX = Math.round(((prev.x + curr.x) / 2) * 10) / 10;
-                            d += ` C ${midX},${prev.y} ${midX},${curr.y} ${curr.x},${curr.y}`;
+                            d += ` L ${curr.x},${curr.y}`;
                         }
                         linePath.setAttribute('d', d);
                         fillPath.setAttribute('d', `${d} L ${coords[coords.length - 1].x},${baselineY} L ${coords[0].x},${baselineY} Z`);
                     }
 
                     coords.forEach((pt, idx) => {
-                        const dot = areaWrap.querySelector(`[data-area-dot="${idx}"]`);
-                        const val = areaWrap.querySelector(`[data-area-val="${idx}"]`);
                         const xlabel = areaWrap.querySelector(`[data-area-xlabel="${idx}"]`);
-                        dot?.setAttribute('cx', String(pt.x));
-                        dot?.setAttribute('cy', String(pt.y));
-                        val?.setAttribute('x', String(pt.x));
-                        val?.setAttribute('y', String(Math.max(12, pt.y - 9)));
                         xlabel?.setAttribute('x', String(pt.x));
                     });
 
@@ -569,14 +554,10 @@
                     activeIdx = -1;
                     crosshair?.setAttribute('opacity', '0');
                     halo?.setAttribute('opacity', '0');
+                    activeDot?.setAttribute('opacity', '0');
                     tooltip?.classList.add('hidden');
-                    coords.forEach((_, idx) => {
-                        const dot = areaWrap.querySelector(`[data-area-dot="${idx}"]`);
-                        dot?.setAttribute('r', '3.5');
-                        dot?.setAttribute('stroke-width', '2');
-                    });
                     if (summaryLabel) {
-                        summaryLabel.textContent = summaryLabel.dataset.defaultLabel || 'Total 7 hari terakhir';
+                        summaryLabel.textContent = summaryLabel.dataset.defaultLabel || '7 hari terakhir (WITA)';
                     }
                 };
 
@@ -587,26 +568,23 @@
 
                     crosshair?.setAttribute('x1', String(pt.x));
                     crosshair?.setAttribute('x2', String(pt.x));
-                    crosshair?.setAttribute('opacity', '0.7');
+                    crosshair?.setAttribute('opacity', '1');
 
                     halo?.setAttribute('cx', String(pt.x));
                     halo?.setAttribute('cy', String(pt.y));
-                    halo?.setAttribute('opacity', '0.2');
+                    halo?.setAttribute('opacity', '0.18');
 
-                    coords.forEach((_, i) => {
-                        const dot = areaWrap.querySelector(`[data-area-dot="${i}"]`);
-                        const isCur = i === idx;
-                        dot?.setAttribute('r', isCur ? '5.5' : '3.5');
-                        dot?.setAttribute('stroke-width', isCur ? '2.5' : '2');
-                    });
+                    activeDot?.setAttribute('cx', String(pt.x));
+                    activeDot?.setAttribute('cy', String(pt.y));
+                    activeDot?.setAttribute('opacity', '1');
 
                     if (tooltip && tooltipDate && tooltipCount) {
                         tooltipDate.textContent = pt.label;
-                        tooltipCount.textContent = `${pt.count} publikasi`;
+                        tooltipCount.textContent = String(pt.count);
                         tooltip.classList.remove('hidden');
 
-                        const clampedX = Math.max(54, Math.min(currentWidth - 54, pt.x));
-                        const topY = Math.max(46, pt.y - 12);
+                        const clampedX = Math.max(78, Math.min(currentWidth - 78, pt.x));
+                        const topY = Math.max(54, pt.y - 12);
                         tooltip.style.left = `${clampedX}px`;
                         tooltip.style.top = `${topY}px`;
                     }
