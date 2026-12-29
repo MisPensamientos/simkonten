@@ -8,7 +8,6 @@
     @include('admin.reports.partials.header', [
         'active' => 'publications',
         'title' => 'Laporan Riwayat Publikasi',
-        'description' => 'Riwayat publikasi konten berdasarkan platform atau akun media sosial tujuan, status, waktu rilis, tautan, dan hasil proses.',
         'totalCount' => $items->count(),
         'periodLabel' => ! empty($filters['status']) ? 'Status: ' . $filters['status'] : 'Semua data',
     ])

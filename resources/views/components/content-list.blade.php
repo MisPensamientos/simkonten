@@ -17,10 +17,7 @@
 @endphp
 
 <div class="space-y-5">
-    <x-ui.page-header
-        title="Konten"
-        :description="$isAdmin ? 'Pantau, tinjau, jadwalkan, dan terbitkan konten Instagram tim.' : 'Susun materi, unggah media, dan kirim konten Anda untuk ditinjau admin.'"
-    >
+    <x-ui.page-header title="Konten">
         @can('create', \App\Models\Content::class)
             <a href="{{ route($createRoute) }}" class="inline-flex min-h-9 items-center justify-center gap-2 rounded-control bg-primary-700 px-3.5 text-[13px] font-medium text-primary-foreground transition hover:bg-primary-800">
                 <x-heroicon-o-plus class="h-4 w-4" aria-hidden="true" />
@@ -51,7 +48,6 @@
                 </a>
             @endforeach
         </div>
-        <span class="hidden shrink-0 text-[12px] tabular-nums text-soft-500 sm:block">Total Konten {{ number_format($stats['total'] ?? 0) }}</span>
     </div>
 
     <form method="GET" action="{{ route($indexRoute) }}" class="flex flex-col gap-2 sm:flex-row sm:items-center">

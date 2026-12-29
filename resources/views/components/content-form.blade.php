@@ -32,10 +32,7 @@
 @endphp
 
 <div class="space-y-5">
-    <x-ui.page-header
-        :title="$isEdit ? 'Edit konten' : 'Studio konten baru'"
-        :description="$isEdit ? 'Perbarui metadata, rasio, dan caption. Perubahan tampil langsung pada pratinjau Instagram.' : 'Susun materi, pilih rasio, unggah media, lalu simpan sebagai draf atau langsung kirim untuk ditinjau.'"
-    >
+    <x-ui.page-header :title="$isEdit ? 'Edit konten' : 'Buat konten baru'">
         <a href="{{ route($indexRoute) }}" class="inline-flex min-h-9 items-center justify-center rounded-control border border-line-200 px-3 text-[13px] font-medium text-navy-900 transition hover:bg-canvas-100">
             Kembali
         </a>
@@ -50,7 +47,7 @@
         <div class="grid items-start gap-6 xl:grid-cols-12">
             {{-- Kolom Kiri (55% / 7 col): Form Terstruktur --}}
             <div class="space-y-5 xl:col-span-7">
-                <x-ui.panel title="Materi & format" description="Judul, jenis konten Instagram, dan rasio aspek">
+                <x-ui.panel title="Materi & format">
                     <div class="space-y-4">
                         <div>
                             <x-ui.label for="title">Judul konten <span class="text-danger-700">*</span></x-ui.label>
@@ -146,7 +143,7 @@
                 </x-ui.panel>
 
                 @if (! $isEdit)
-                    <x-ui.panel title="Unggah media" description="Wajib diisi bila ingin langsung mengirim tinjauan dalam 1 klik">
+                    <x-ui.panel title="Unggah media">
                         <div class="space-y-4">
                             <div class="rounded-control border border-dashed border-line-300 bg-canvas-50 p-5 text-center transition hover:border-primary-400">
                                 <x-heroicon-o-cloud-arrow-up class="mx-auto size-8 text-soft-400" aria-hidden="true" />
@@ -175,7 +172,7 @@
                                     data-media-input
                                 />
                                 <p class="mt-2 text-[11px] text-soft-500" data-media-hint>
-                                    Single Image: JPG, PNG, WEBP, GIF. Carousel &amp; Story: gambar atau video (bisa campur). Reels: MP4/MOV. Maks 50 MB/file.
+                                    JPG, PNG, WEBP, GIF, MP4, atau MOV · maks 50 MB/file.
                                 </p>
                             </div>
 
@@ -212,7 +209,7 @@
                     </x-ui.panel>
                 @endif
 
-                <x-ui.panel title="Caption, hashtag & catatan" description="Teks yang tampil di Instagram dan ringkasan konsep internal">
+                <x-ui.panel title="Caption, hashtag & catatan">
                     <div class="space-y-4">
                         <div>
                             <x-ui.label for="caption">Caption publikasi</x-ui.label>
@@ -274,7 +271,7 @@
                                     class="mt-1.5"
                                     :invalid="$errors->has('scheduled_at')"
                                 />
-                                <x-ui.helper>Kosongkan bila belum ada jadwal pasti. Zona waktu WITA.</x-ui.helper>
+                                <x-ui.helper>Opsional — kosongkan bila belum terjadwal.</x-ui.helper>
                                 @error('scheduled_at')
                                     <x-ui.helper variant="error">{{ $message }}</x-ui.helper>
                                 @enderror

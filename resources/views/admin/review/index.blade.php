@@ -5,10 +5,7 @@
 
 @section('content')
 <div class="space-y-5">
-    <x-ui.page-header
-        title="Meja tinjauan konten"
-        description="{{ $contents->total() }} konten menunggu keputusan persetujuan atau revisi."
-    />
+    <x-ui.page-header title="Meja tinjauan konten" />
 
     <div class="grid items-start gap-5 lg:grid-cols-12">
         {{-- Left Queue Column (4 cols) --}}
@@ -136,13 +133,13 @@
 
                                 <form method="POST" action="{{ route('admin.review.revision', $selected) }}" class="space-y-2 rounded-control border border-line-200 bg-canvas-50 p-3.5">
                                     @csrf
-                                    <label for="review_note" class="block text-[12px] font-medium text-navy-900">Atau minta revisi dengan catatan</label>
+                                    <label for="review_note" class="block text-[12px] font-medium text-navy-900">Catatan revisi</label>
                                     <textarea
                                         id="review_note"
                                         name="review_note"
                                         rows="3"
                                         class="w-full rounded-control border border-line-200 bg-surface px-3 py-2 text-[13px] text-navy-900 placeholder:text-soft-400 focus:border-primary-600 focus:outline-none"
-                                        placeholder="Jelaskan bagian yang perlu diperbaiki..."
+                                        placeholder="Tulis arahan perbaikan..."
                                     >{{ old('review_note') }}</textarea>
                                     <button type="submit" class="inline-flex min-h-9 items-center justify-center rounded-control border border-danger-200 bg-danger-50 px-3.5 text-[12px] font-medium text-danger-700 transition hover:bg-danger-100">
                                         Kirim catatan revisi

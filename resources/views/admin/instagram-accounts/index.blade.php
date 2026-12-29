@@ -26,16 +26,13 @@
         </div>
     @endif
 
-    <x-ui.page-header
-        title="Akun Instagram"
-        description="Kelola koneksi akun Instagram untuk publikasi otomatis dan penjadwalan SIMKONTEN."
-    />
+    <x-ui.page-header title="Akun Instagram" />
 
     <div class="grid items-start gap-5 lg:grid-cols-12">
         {{-- Left Column (8 cols): Connected Account Cards --}}
-        <section class="space-y-4 lg:col-span-8" aria-label="Instagram Monitoring">
+        <section class="space-y-4 lg:col-span-8" aria-label="Akun Instagram terhubung">
             <div class="flex items-center justify-between">
-                <p class="text-[12px] font-semibold text-navy-900">Connected Account</p>
+                <p class="text-[12px] font-semibold text-navy-900">Akun terhubung</p>
                 @if ($accounts->total() > 0)
                     <p class="text-[12px] tabular-nums text-soft-500">
                         {{ number_format($connectedCount) }} terhubung · {{ number_format($disconnectedCount) }} terputus
@@ -70,7 +67,6 @@
                                             </p>
                                         </div>
                                     </div>
-                                    <x-instagram-account-lamp :account="$account" />
                                 </div>
 
                                 <div class="flex items-center justify-between border-t border-line-100 pt-3">
@@ -97,32 +93,16 @@
         <aside class="rounded-surface border border-line-100 bg-surface p-5 shadow-surface lg:col-span-4">
             <h2 class="text-[14px] font-semibold text-navy-900">Hubungkan akun baru</h2>
             <p class="mt-1 text-[12px] leading-relaxed text-soft-500">
-                SIMKONTEN terhubung ke akun Instagram melalui Composio untuk publikasi otomatis, jadwal WITA, dan sinkronisasi insight.
+                Otorisasi akun Instagram melalui Meta/Composio untuk publikasi otomatis dan jadwal WITA.
             </p>
 
-            <ol class="mt-4 space-y-2.5 text-[12px] text-soft-600">
-                <li class="flex items-start gap-2.5">
-                    <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-canvas-200 text-[10px] font-semibold text-navy-900">1</span>
-                    <span>Klik tombol di bawah untuk membuka otorisasi Meta.</span>
-                </li>
-                <li class="flex items-start gap-2.5">
-                    <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-canvas-200 text-[10px] font-semibold text-navy-900">2</span>
-                    <span>Pilih akun Instagram yang ingin dipakai.</span>
-                </li>
-                <li class="flex items-start gap-2.5">
-                    <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-canvas-200 text-[10px] font-semibold text-navy-900">3</span>
-                    <span>Akun langsung siap untuk publikasi 1-klik &amp; auto-publish.</span>
-                </li>
-            </ol>
-
-            <form method="POST" action="{{ route('admin.instagram-accounts.connect') }}" class="mt-5">
+            <form method="POST" action="{{ route('admin.instagram-accounts.connect') }}" class="mt-4">
                 @csrf
                 <button type="submit" aria-label="Connect Instagram Account" class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-control bg-primary-700 px-4 text-[13px] font-medium text-primary-foreground transition hover:bg-primary-800">
                     <x-heroicon-o-plus class="h-4 w-4" aria-hidden="true" />
                     Hubungkan akun
                 </button>
             </form>
-            <p class="mt-2 text-[11px] text-soft-400">Anda akan diarahkan ke Meta untuk memilih akun Instagram.</p>
         </aside>
     </div>
 </div>

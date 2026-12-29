@@ -11,10 +11,7 @@
 
 @section('content')
 <div class="space-y-5">
-    <x-ui.page-header
-        title="Pengguna"
-        description="Tinjau persetujuan aktivasi pendaftar baru serta kelola hak akses pengguna SIMKONTEN."
-    />
+    <x-ui.page-header title="Pengguna" />
 
     <section aria-label="Ringkasan pengguna" class="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div class="rounded-surface border border-line-200 bg-surface px-5 py-4">
@@ -43,7 +40,7 @@
         <div>
             <h2 class="text-[14px] font-semibold text-navy-900">Undang Admin Baru via Email</h2>
             <p class="mt-0.5 text-[12px] text-soft-500">
-                Kirim tautan undangan bertanda tangan sekali pakai (berlaku 24 jam) ke email calon administrator untuk membuat nama dan kata sandinya sendiri.
+                Kirim tautan aktivasi sekali pakai ke email calon admin (berlaku 24 jam).
             </p>
         </div>
 

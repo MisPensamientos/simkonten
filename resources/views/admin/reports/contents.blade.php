@@ -8,7 +8,6 @@
     @include('admin.reports.partials.header', [
         'active' => 'contents',
         'title' => 'Laporan Informasi Konten',
-        'description' => 'Menampilkan judul, caption atau deskripsi, hashtag, jenis konten, status, dan informasi pembuat konten.',
         'totalCount' => $items->count(),
         'periodLabel' => ! empty($filters['date_from']) ? 'Mulai ' . $filters['date_from'] : 'Semua data',
     ])

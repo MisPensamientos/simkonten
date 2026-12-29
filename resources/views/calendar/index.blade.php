@@ -21,10 +21,7 @@
 @endphp
 
 <div class="space-y-5">
-    <x-ui.page-header
-        title="Jadwal tayang"
-        description="Atur penjadwalan publikasi otomatis dan pantau kalender rilis konten Instagram (WITA)."
-    >
+    <x-ui.page-header title="Jadwal tayang">
         <div class="flex flex-wrap items-center gap-2">
             @if ($isAdmin ?? false)
                 <button
@@ -51,7 +48,7 @@
     </x-ui.page-header>
 
     <div class="grid items-start gap-5 xl:grid-cols-12">
-        <x-ui.panel class="min-w-0 xl:col-span-8" :title="$monthLabel" description="Jadwal aktif penayangan konten" flush>
+        <x-ui.panel class="min-w-0 xl:col-span-8" :title="$monthLabel" flush>
             <x-slot:actions>
                 <span class="rounded-control bg-canvas-200 px-2 py-1 text-[10px] font-medium text-soft-500">{{ $eventCount }} konten</span>
             </x-slot:actions>
@@ -119,7 +116,7 @@
             </div>
         </x-ui.panel>
 
-        <x-ui.panel class="min-w-0 xl:col-span-4" title="Agenda" :description="$monthLabel" flush>
+        <x-ui.panel class="min-w-0 xl:col-span-4" title="Agenda" flush>
             <div class="divide-y divide-line-100">
                 @forelse ($eventsByDate->flatten() as $content)
                     @php
@@ -191,8 +188,8 @@
             <div class="space-y-4 bg-surface p-6">
                 <div class="flex items-center justify-between border-b border-line-100 pb-3">
                     <div>
-                        <h3 class="text-[15px] font-semibold text-navy-900">Jadwalkan Konten (Scheduler)</h3>
-                        <p class="mt-0.5 text-[12px] text-soft-500">Pilih konten, akun Instagram tujuan, serta waktu tayang WITA.</p>
+                        <h3 class="text-[15px] font-semibold text-navy-900">Jadwalkan konten</h3>
+                        <p class="mt-0.5 text-[12px] text-soft-500">Pilih konten, akun Instagram, dan waktu tayang (WITA).</p>
                     </div>
                     <button type="button" data-schedule-modal-close class="text-lg font-bold text-soft-400 hover:text-navy-900">✕</button>
                 </div>

@@ -17,7 +17,6 @@
     @include('admin.reports.partials.header', [
         'active' => 'activity-logs',
         'title' => 'Laporan Log Aktivitas',
-        'description' => 'Rekap kronologis aktivitas pengguna dan administrator pada sistem SIMKONTEN.',
         'totalCount' => $items->count(),
         'periodLabel' => $periodLabel,
     ])

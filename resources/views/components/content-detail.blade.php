@@ -123,8 +123,7 @@
                 </ol>
 
                 @if ($canSubmit)
-                    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line-100 pt-4">
-                        <p class="text-[13px] text-soft-500">Materi siap diperiksa admin? Kirim untuk masuk ke meja tinjauan.</p>
+                    <div class="mt-4 flex flex-wrap items-center justify-end gap-3 border-t border-line-100 pt-4">
                         <form method="POST" action="{{ route('admin.contents.submit', $content) }}">
                             @csrf
                             <button type="submit" class="inline-flex min-h-9 items-center gap-1.5 rounded-control bg-primary-700 px-4 text-[13px] font-medium text-primary-foreground transition hover:bg-primary-800">
@@ -135,8 +134,7 @@
                     </div>
                 @elseif ($isAdmin && $content->status === 'SUBMITTED')
                     <div class="mt-4 flex flex-col gap-3 border-t border-line-100 pt-4">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <p class="text-[13px] font-medium text-navy-900">Konten ini menunggu keputusan tinjauan Anda.</p>
+                        <div class="flex flex-wrap items-center justify-end gap-2">
                             <form method="POST" action="{{ route('admin.review.approve', $content) }}">
                                 @csrf
                                 <button type="submit" class="inline-flex min-h-9 items-center gap-1.5 rounded-control bg-primary-700 px-4 text-[13px] font-medium text-primary-foreground transition hover:bg-primary-800">

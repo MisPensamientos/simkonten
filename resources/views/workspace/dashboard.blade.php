@@ -21,7 +21,11 @@
                 Halo, {{ auth()->user()?->name }}
             </h1>
             <p class="mt-1.5 text-[13px] text-soft-600">
-                Susun konten, unggah media dengan rasio Instagram, dan kirim langsung untuk ditinjau dalam satu langkah.
+                @if ($revisionItems->isNotEmpty())
+                    Ada <strong class="font-semibold text-danger-700">{{ number_format($revisionItems->count()) }} konten perlu revisi</strong> dan {{ number_format((int) ($counts['DRAFT'] ?? 0)) }} draf aktif.
+                @else
+                    {{ number_format((int) ($counts['DRAFT'] ?? 0)) }} draf aktif · {{ number_format((int) ($counts['SUBMITTED'] ?? 0)) }} menunggu tinjauan admin.
+                @endif
             </p>
         </div>
         <div class="flex shrink-0 flex-wrap items-center gap-2.5">
@@ -146,14 +150,14 @@
             ], $areaCoords);
         @endphp
 
-        <x-ui.panel class="lg:col-span-7" title="Aktivitas publikasi saya" description="Tren publikasi tujuh hari terakhir (WITA)">
+        <x-ui.panel class="lg:col-span-7" title="Aktivitas publikasi saya">
             <x-slot:actions>
                 <a href="{{ route('admin.contents.index') }}" class="text-[11px] font-medium text-primary-700 hover:underline">Konten saya</a>
             </x-slot:actions>
 
             <div class="flex items-baseline justify-between gap-4">
                 <p class="text-[26px] font-semibold leading-none tracking-tight text-navy-900 tabular-nums">{{ number_format($publicationTotal) }}</p>
-                <p data-area-summary-label data-default-label="Total 7 hari terakhir" class="text-[11px] text-soft-500">Total 7 hari terakhir</p>
+                <p data-area-summary-label data-default-label="7 hari terakhir (WITA)" class="text-[11px] text-soft-500">7 hari terakhir (WITA)</p>
             </div>
 
             <div
@@ -301,7 +305,7 @@
             $offsetAccum = 0.0;
         @endphp
 
-        <x-ui.panel class="lg:col-span-5" title="Komposisi status konten saya" description="Distribusi seluruh konten Anda saat ini">
+        <x-ui.panel class="lg:col-span-5" title="Komposisi status konten saya">
             <div data-donut-chart-wrap class="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
                 <div class="relative shrink-0">
                     <svg

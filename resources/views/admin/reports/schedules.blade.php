@@ -8,7 +8,6 @@
     @include('admin.reports.partials.header', [
         'active' => 'schedules',
         'title' => 'Laporan Informasi Jadwal',
-        'description' => 'Membandingkan tanggal dan waktu publikasi yang direncanakan dengan waktu publikasi aktual.',
         'totalCount' => $items->count(),
         'periodLabel' => ! empty($filters['status']) ? 'Status: ' . $filters['status'] : 'Semua data',
     ])

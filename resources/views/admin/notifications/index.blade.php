@@ -17,17 +17,7 @@
 @endphp
 
 <div class="space-y-5">
-    <x-ui.page-header
-        title="Notifikasi"
-        description="Pengingat jadwal, permintaan tinjauan, revisi, dan konfirmasi publikasi Instagram."
-    >
-        @if ($unreadCount > 0)
-            <span class="inline-flex items-center gap-1.5 rounded-pill border border-warning-200 bg-warning-50 px-3 py-1 text-[12px] font-medium tabular-nums text-warning-700">
-                <span class="h-1.5 w-1.5 rounded-full bg-warning-600"></span>
-                {{ $unreadCount }} belum dibaca
-            </span>
-        @endif
-    </x-ui.page-header>
+    <x-ui.page-header title="Notifikasi" />
 
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="inline-flex items-center gap-1 rounded-surface border border-line-100 bg-surface p-1">
@@ -56,7 +46,6 @@
                 @endif
             </a>
         </div>
-        <p class="hidden text-[12px] tabular-nums text-soft-500 sm:block">{{ $notifications->count() }} dari {{ $notifications->total() }}</p>
     </div>
 
     <div class="overflow-hidden rounded-surface border border-line-100 bg-surface">

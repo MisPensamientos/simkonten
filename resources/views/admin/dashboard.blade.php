@@ -130,14 +130,14 @@
             ], $areaCoords);
         @endphp
 
-        <x-ui.panel class="lg:col-span-7" title="Aktivitas publikasi" description="Tren publikasi tujuh hari terakhir (WITA)">
+        <x-ui.panel class="lg:col-span-7" title="Aktivitas publikasi">
             <x-slot:actions>
                 <a href="{{ route('admin.reports.performance') }}" class="text-[11px] font-medium text-primary-700 hover:underline">Laporan performa</a>
             </x-slot:actions>
 
             <div class="flex items-baseline justify-between gap-4">
                 <p class="text-[26px] font-semibold leading-none tracking-tight text-navy-900 tabular-nums">{{ number_format($publicationTotal) }}</p>
-                <p data-area-summary-label data-default-label="Total 7 hari terakhir" class="text-[11px] text-soft-500">Total 7 hari terakhir</p>
+                <p data-area-summary-label data-default-label="7 hari terakhir (WITA)" class="text-[11px] text-soft-500">7 hari terakhir (WITA)</p>
             </div>
 
             <div
@@ -288,7 +288,7 @@
             $offsetAccum = 0.0;
         @endphp
 
-        <x-ui.panel class="lg:col-span-5" title="Komposisi status konten" description="Distribusi seluruh konten saat ini">
+        <x-ui.panel class="lg:col-span-5" title="Komposisi status konten">
             <div data-donut-chart-wrap class="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
                 <div class="relative shrink-0">
                     <svg

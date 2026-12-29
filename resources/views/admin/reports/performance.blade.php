@@ -8,7 +8,6 @@
     @component('admin.reports.partials.header', [
         'active' => 'performance',
         'title' => 'Laporan Performa Konten',
-        'description' => 'Data performa publikasi (views, likes, komentar, shares) dari API Composio maupun input manual beserta histori pencatatan.',
         'totalCount' => $publications->count(),
         'periodLabel' => 'Semua data publikasi',
     ])
@@ -55,7 +54,7 @@
     </div>
 
     {{-- Ringkasan Per Konten --}}
-    <x-ui.panel title="Performa per konten" description="Nilai metrik terbaru dari setiap publikasi" :flush="true">
+    <x-ui.panel title="Performa per konten" :flush="true">
         @if ($publications->isNotEmpty())
             <x-ui.table class="border-0 shadow-none">
                 <x-slot:head>

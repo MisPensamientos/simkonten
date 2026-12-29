@@ -11,10 +11,7 @@
 
 @section('content')
 <div class="space-y-5">
-    <x-ui.page-header
-        title="Log aktivitas"
-        description="Riwayat audit tinjauan, penjadwalan, publikasi Instagram, dan administrasi sistem."
-    >
+    <x-ui.page-header title="Log aktivitas">
         <span class="rounded-pill border border-line-100 bg-surface px-3 py-1 text-[12px] font-medium tabular-nums text-soft-600">{{ number_format($activityLogs->total()) }} aktivitas</span>
     </x-ui.page-header>
 
