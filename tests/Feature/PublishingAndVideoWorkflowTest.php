@@ -184,6 +184,14 @@ test('instagram publisher publishes mixed carousel with child containers and par
 
     $result = app(InstagramPublisher::class)->publish($publication);
 
+    Http::assertSent(function ($request) {
+        $args = $request['arguments'] ?? [];
+
+        return str_contains($request->url(), 'INSTAGRAM_POST_IG_USER_MEDIA')
+            && ($args['media_type'] ?? null) === 'CAROUSEL'
+            && ($args['children'] ?? null) === ['child_img_1', 'child_vid_2'];
+    });
+
     expect($result->externalContainerId)->toBe('parent_carousel_99');
     expect($result->externalPostId)->toBe('ig_post_carousel_777');
     expect($result->publicationUrl)->toBe('https://www.instagram.com/p/ig_post_carousel_777/');

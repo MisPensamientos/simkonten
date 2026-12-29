@@ -207,7 +207,7 @@ class InstagramPublisher
             $targetIgUserId,
             [
                 'media_type' => 'CAROUSEL',
-                'children' => implode(',', $childContainerIds),
+                'children' => array_values($childContainerIds),
                 'caption' => $caption,
             ],
             $connectedAccountId,
