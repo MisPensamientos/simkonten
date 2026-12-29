@@ -20,31 +20,41 @@
 @endphp
 
 <div class="space-y-5">
-    {{-- Kop Laporan Resmi Khusus Cetak / PDF --}}
+    {{-- Kop Laporan Resmi Khusus Cetak / PDF (Template SIMEDIA — Kantor Imigrasi Kelas I TPI Banjarmasin) --}}
     <div data-print-only class="hidden">
+        <div class="print-meta-top">Tanggal Cetak: {{ $printedAt }}</div>
+
         <div class="print-report-kop">
-            <p class="print-report-kop-org">Sistem Informasi Manajemen Konten dan Publikasi Media Sosial</p>
-            <p class="print-report-kop-sub">SIMKONTEN · Laporan Administrasi &amp; Operasional Resmi</p>
+            <table class="print-report-kop-table" aria-label="Kop surat instansi">
+                <tbody>
+                    <tr>
+                        <td class="print-report-kop-logo-cell">
+                            <img
+                                src="{{ asset('images/logo-imigrasi-banjarmasin.jpg') }}"
+                                alt="Logo Kantor Imigrasi Kelas I TPI Banjarmasin"
+                                class="print-report-kop-logo"
+                            >
+                        </td>
+                        <td class="print-report-kop-text-cell">
+                            <p class="print-report-kop-org">KANTOR IMIGRASI KELAS I TPI BANJARMASIN</p>
+                            <p class="print-report-kop-sub">Kementerian Imigrasi dan Pemasyarakatan Republik Indonesia</p>
+                            <p class="print-report-kop-addr">
+                                Jl. A. Yani Km. 22, Kel. Landasan Ulin Tengah, Kec. Liang Anggang, Kota Banjarbaru, Kalimantan Selatan 70723 · banjarmasin.imigrasi.go.id
+                            </p>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
 
-        <h1 class="print-report-title">{{ $title }}</h1>
-
-        <table class="print-report-meta" aria-label="Metadata laporan">
-            <tbody>
-                <tr>
-                    <td style="width: 18%; font-weight: 700;">Periode / Filter</td>
-                    <td style="width: 34%;">: {{ $periodLabel ?: 'Semua data' }}</td>
-                    <td style="width: 18%; font-weight: 700;">Tanggal Cetak</td>
-                    <td style="width: 30%;">: {{ $printedAt }}</td>
-                </tr>
-                <tr>
-                    <td style="font-weight: 700;">Jumlah Data</td>
-                    <td>: {{ $totalCount !== null ? number_format((int) $totalCount, 0, ',', '.') . ' data' : '-' }}</td>
-                    <td style="font-weight: 700;">Dicetak Oleh</td>
-                    <td>: {{ $printerName }}</td>
-                </tr>
-            </tbody>
-        </table>
+        <div class="print-report-title-block">
+            <h1 class="print-report-title">{{ $title }}</h1>
+            <p class="print-report-subtitle">
+                Periode / Filter: {{ $periodLabel ?: 'Semua data' }}
+                &middot; Jumlah Data: {{ $totalCount !== null ? number_format((int) $totalCount, 0, ',', '.') . ' data' : '-' }}
+                &middot; Dicetak oleh: {{ $printerName }}
+            </p>
+        </div>
     </div>
 
     <div data-print-hide>

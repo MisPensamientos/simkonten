@@ -529,7 +529,7 @@
 
 @page {
     size: A4 portrait;
-    margin: 18mm 16mm 18mm 16mm;
+    margin: 16mm 14mm 18mm 14mm;
     background: #ffffff;
 
     @top-left { content: ""; }
@@ -551,8 +551,8 @@
     *,
     *::before,
     *::after {
-        font-family: 'Calibri', 'Carlito', 'Segoe UI', Arial, sans-serif !important;
-        color: #000000 !important;
+        font-family: 'DejaVu Sans', Helvetica, Arial, sans-serif !important;
+        color: #111827 !important;
         background-color: transparent !important;
         background-image: none !important;
         box-shadow: none !important;
@@ -568,12 +568,12 @@
         color-scheme: light !important;
         background: #ffffff !important;
         background-color: #ffffff !important;
-        font-size: 10.5pt !important;
-        line-height: 1.35 !important;
+        font-size: 9pt !important;
+        line-height: 1.4 !important;
         margin: 0 !important;
         padding: 0 !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
     }
 
     main > div {
@@ -598,98 +598,146 @@
         display: block !important;
     }
 
-    /* Kop Laporan Resmi */
+    /* Tanggal Cetak Pojok Kanan Atas (Template SIMEDIA) */
+    .print-meta-top {
+        text-align: right !important;
+        font-size: 7.5pt !important;
+        color: #4b5563 !important;
+        margin-bottom: 4px !important;
+    }
+
+    /* Kop Surat Resmi Instansi */
     .print-report-kop {
-        text-align: center !important;
-        border-bottom: 2.25pt double #000000 !important;
+        border-bottom: 3px double #111827 !important;
         padding-bottom: 10px !important;
         margin-bottom: 14px !important;
     }
 
+    .print-report-kop-table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        border: none !important;
+    }
+
+    .print-report-kop-table td {
+        border: none !important;
+        padding: 0 !important;
+        vertical-align: middle !important;
+    }
+
+    .print-report-kop-table td.print-report-kop-logo-cell {
+        width: 72px !important;
+        padding-right: 12px !important;
+    }
+
+    .print-report-kop-logo {
+        width: 60px !important;
+        height: 60px !important;
+        object-fit: cover !important;
+        display: block !important;
+        border-radius: 4px !important;
+    }
+
+    .print-report-kop-table td.print-report-kop-text-cell {
+        text-align: center !important;
+        padding-right: 72px !important;
+    }
+
     .print-report-kop-org {
-        font-size: 12pt !important;
+        font-size: 13.5pt !important;
         font-weight: 700 !important;
-        letter-spacing: 0.04em !important;
+        letter-spacing: 0.5px !important;
         text-transform: uppercase !important;
+        color: #111827 !important;
         margin: 0 !important;
     }
 
     .print-report-kop-sub {
         font-size: 9.5pt !important;
+        font-weight: 700 !important;
+        color: #1f2937 !important;
         margin: 2px 0 0 0 !important;
     }
 
-    .print-report-title {
+    .print-report-kop-addr {
+        font-size: 8pt !important;
+        color: #374151 !important;
+        margin: 3px 0 0 0 !important;
+    }
+
+    /* Judul & Subjudul Laporan */
+    .print-report-title-block {
         text-align: center !important;
+        margin-bottom: 12px !important;
+    }
+
+    .print-report-title {
         font-size: 12.5pt !important;
         font-weight: 700 !important;
         text-transform: uppercase !important;
-        letter-spacing: 0.03em !important;
-        margin: 0 0 10px 0 !important;
+        letter-spacing: 0.4px !important;
+        margin: 0 0 3px 0 !important;
     }
 
-    .print-report-meta {
-        width: 100% !important;
-        border-collapse: collapse !important;
-        margin-bottom: 14px !important;
-        font-size: 9.5pt !important;
+    .print-report-subtitle {
+        font-size: 8.5pt !important;
+        color: #4b5563 !important;
+        margin: 0 !important;
     }
 
-    .print-report-meta td {
-        border: none !important;
-        padding: 2px 4px !important;
-        vertical-align: top !important;
-    }
-
-    /* Tabel Laporan Formal Hitam-Putih dengan ketebalan garis 100% seragam */
-    table:not(.print-report-meta) {
+    /* Tabel Data Formal Ramah Cetak (Template SIMEDIA) */
+    table:not(.print-report-kop-table):not(.print-report-sign-table) {
         width: 100% !important;
         border-collapse: collapse !important;
         border-spacing: 0 !important;
-        font-size: 9.5pt !important;
+        font-size: 8.5pt !important;
         margin-top: 0 !important;
-        border: 0.75pt solid #000000 !important;
+        margin-bottom: 16px !important;
+        border: 1px solid #374151 !important;
     }
 
-    table:not(.print-report-meta) thead {
+    table:not(.print-report-kop-table):not(.print-report-sign-table) thead {
         display: table-header-group !important;
         border: none !important;
     }
 
-    table:not(.print-report-meta) tbody,
-    table:not(.print-report-meta) tfoot,
-    table:not(.print-report-meta) tr {
+    table:not(.print-report-kop-table):not(.print-report-sign-table) tbody,
+    table:not(.print-report-kop-table):not(.print-report-sign-table) tfoot,
+    table:not(.print-report-kop-table):not(.print-report-sign-table) tr {
         border: none !important;
     }
 
-    table:not(.print-report-meta) tr {
+    table:not(.print-report-kop-table):not(.print-report-sign-table) tr {
         break-inside: avoid !important;
         page-break-inside: avoid !important;
     }
 
-    table:not(.print-report-meta) th {
-        border: 0.75pt solid #000000 !important;
-        padding: 6px 7px !important;
+    table:not(.print-report-kop-table):not(.print-report-sign-table) th {
+        border: 1px solid #374151 !important;
+        padding: 6px 6px !important;
         font-weight: 700 !important;
-        font-size: 9pt !important;
-        text-transform: uppercase !important;
-        letter-spacing: 0.02em !important;
-        background-color: #f2f2f2 !important;
+        font-size: 8pt !important;
+        color: #111827 !important;
+        background-color: #f3f4f6 !important;
         vertical-align: middle !important;
     }
 
-    table:not(.print-report-meta) td {
-        border: 0.75pt solid #000000 !important;
-        padding: 5px 7px !important;
+    table:not(.print-report-kop-table):not(.print-report-sign-table) td {
+        border: 1px solid #9ca3af !important;
+        padding: 5px 6px !important;
         vertical-align: top !important;
         word-break: break-word !important;
+    }
+
+    table:not(.print-report-kop-table):not(.print-report-sign-table) tbody tr:nth-child(even) {
+        background-color: #fafafa !important;
     }
 
     table span[class*="rounded-"] {
         border: none !important;
         padding: 0 !important;
         font-weight: 600 !important;
-        font-size: 9pt !important;
+        font-size: 8pt !important;
     }
 
     /* KPI ringkasan pada laporan performa */
@@ -701,31 +749,49 @@
     }
 
     .print-kpi-grid > div {
-        border: 0.75pt solid #000000 !important;
-        padding: 8px 10px !important;
+        border: 1px solid #9ca3af !important;
+        padding: 7px 9px !important;
+        background-color: #ffffff !important;
     }
 
-    /* Blok Tanda Tangan / Pengesahan Resmi */
-    .print-report-signature {
-        margin-top: 26px !important;
-        display: flex !important;
-        justify-content: flex-end !important;
+    /* Blok Tanda Tangan 2 Kolom (Template SIMEDIA) */
+    .print-report-sign-table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        border: none !important;
+        margin-top: 18px !important;
         break-inside: avoid !important;
         page-break-inside: avoid !important;
     }
 
-    .print-report-signature-box {
-        width: 220px !important;
+    .print-report-sign-table td {
+        width: 50% !important;
+        border: none !important;
         text-align: center !important;
-        font-size: 10pt !important;
+        vertical-align: top !important;
+        font-size: 9pt !important;
+        padding: 0 12px !important;
+    }
+
+    .print-report-sign-table p {
+        margin: 0 !important;
     }
 
     .print-report-signature-space {
-        height: 58px !important;
+        height: 50px !important;
     }
 
     .print-report-signature-name {
         font-weight: 700 !important;
         text-decoration: underline !important;
+    }
+
+    /* Garis Footer Laporan */
+    .print-report-footer-line {
+        margin-top: 20px !important;
+        padding-top: 4px !important;
+        border-top: 1px solid #d1d5db !important;
+        font-size: 7.5pt !important;
+        color: #6b7280 !important;
     }
 }
