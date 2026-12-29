@@ -45,10 +45,10 @@
 
                 <a
                     href="{{ route($currentUser?->isAdmin() ? 'admin.dashboard' : 'workspace.dashboard') }}"
-                    class="flex items-center rounded-control pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800"
-                    aria-label="SIMKONTEN - Kantor Imigrasi TPI I Banjarbaru"
+                    class="flex items-center rounded-control pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800 lg:hidden"
+                    aria-label="SIMKONTEN"
                 >
-                    <x-brand-logo class="h-9 w-auto text-navy-900 sm:h-10" />
+                    <x-brand-logo class="h-8 w-auto text-navy-900" />
                 </a>
             </div>
 

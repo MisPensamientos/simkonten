@@ -5,9 +5,16 @@
     class="fixed inset-y-0 left-0 z-50 h-dvh -translate-x-full p-3 pr-0 transition-transform duration-200 ease-out lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:translate-x-0"
 >
     <div class="sidebar-warm-surface flex h-full w-60 flex-col overflow-hidden rounded-[28px] border border-line-200 text-sidebar-foreground">
-        {{-- Tombol tutup khusus mobile --}}
-        <div class="flex justify-end px-4 pt-3 lg:hidden">
-            <button type="button" data-sidebar-close class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control text-soft-600 hover:bg-sidebar-active" aria-label="Tutup navigasi">
+        {{-- Logo SIMKONTEN di atas sidebar + tombol tutup mobile --}}
+        <div class="flex items-center justify-between gap-2 border-b border-line-100/80 px-4 py-3.5">
+            <a
+                href="{{ route(auth()->user()->isAdmin() ? 'admin.dashboard' : 'workspace.dashboard') }}"
+                class="inline-flex items-center rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800"
+                aria-label="SIMKONTEN"
+            >
+                <x-brand-logo class="h-8 w-auto text-navy-900" />
+            </a>
+            <button type="button" data-sidebar-close class="inline-flex min-h-9 min-w-9 items-center justify-center rounded-control text-soft-600 hover:bg-sidebar-active lg:hidden" aria-label="Tutup navigasi">
                 <x-heroicon-o-x-mark class="h-5 w-5" aria-hidden="true" />
             </button>
         </div>
