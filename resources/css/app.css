@@ -361,23 +361,120 @@
         }
     }
 
+    .airdrop-header {
+        background-color: oklch(0.968 0.008 250 / 0.72);
+        -webkit-backdrop-filter: blur(18px) saturate(1.35);
+        backdrop-filter: blur(18px) saturate(1.35);
+        box-shadow: inset 0 -1px 0 0 oklch(0.865 0.018 250 / 0.65);
+    }
+
+    :root[data-theme='dark'] .airdrop-header,
+    html.dark .airdrop-header {
+        background-color: oklch(0.205 0.026 255 / 0.74);
+        box-shadow: inset 0 -1px 0 0 oklch(0.370 0.038 255 / 0.65);
+    }
+
     .sidebar-warm-surface {
-        background: linear-gradient(
-            165deg,
-            var(--color-sidebar-start) 0%,
-            var(--color-sidebar-mid) 52%,
-            var(--color-sidebar-end) 100%
-        );
+        background:
+            radial-gradient(120% 42% at 50% 0%, oklch(0.550 0.145 255 / 0.12) 0%, transparent 70%),
+            linear-gradient(
+                165deg,
+                oklch(0.965 0.014 250 / 0.78) 0%,
+                oklch(0.942 0.018 250 / 0.72) 52%,
+                oklch(0.922 0.024 252 / 0.76) 100%
+            );
+        -webkit-backdrop-filter: blur(22px) saturate(1.4);
+        backdrop-filter: blur(22px) saturate(1.4);
         box-shadow:
-            inset 0 1px 0 0 rgb(255 255 255 / 0.75),
-            0 12px 28px -14px rgb(45 36 30 / 0.14);
+            inset 0 1px 0 0 oklch(1 0 0 / 0.75),
+            0 12px 28px -14px oklch(0.23 0.048 255 / 0.16);
     }
 
     :root[data-theme='dark'] .sidebar-warm-surface,
     html.dark .sidebar-warm-surface {
+        background:
+            radial-gradient(120% 42% at 50% 0%, oklch(0.580 0.145 254 / 0.16) 0%, transparent 70%),
+            linear-gradient(
+                165deg,
+                oklch(0.240 0.032 255 / 0.76) 0%,
+                oklch(0.212 0.028 255 / 0.72) 52%,
+                oklch(0.190 0.026 255 / 0.78) 100%
+            );
         box-shadow:
-            inset 0 1px 0 0 rgb(255 255 255 / 0.05),
-            0 14px 32px -14px rgb(0 0 0 / 0.6);
+            inset 0 1px 0 0 oklch(1 0 0 / 0.08),
+            0 14px 32px -14px oklch(0 0 0 / 0.58);
+    }
+
+    .airdrop-bg {
+        position: relative;
+        overflow-x: hidden;
+        background:
+            radial-gradient(58% 52% at 50% 44%, oklch(0.890 0.055 252 / 0.55) 0%, oklch(0.945 0.022 250 / 0.35) 45%, transparent 76%),
+            radial-gradient(45% 40% at 82% 14%, oklch(0.910 0.045 246 / 0.45) 0%, transparent 70%),
+            radial-gradient(42% 38% at 16% 86%, oklch(0.925 0.038 256 / 0.40) 0%, transparent 70%),
+            var(--color-canvas-100);
+    }
+
+    .airdrop-bg::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        background-image:
+            radial-gradient(circle at 50% 46%, transparent 0 140px, oklch(0.485 0.142 256 / 0.11) 141px 142px, transparent 143px),
+            radial-gradient(circle at 50% 46%, transparent 0 245px, oklch(0.485 0.142 256 / 0.09) 246px 247px, transparent 248px),
+            radial-gradient(circle at 50% 46%, transparent 0 365px, oklch(0.485 0.142 256 / 0.07) 366px 367px, transparent 368px),
+            radial-gradient(circle at 50% 46%, transparent 0 500px, oklch(0.485 0.142 256 / 0.05) 501px 502px, transparent 503px);
+    }
+
+    :root[data-theme='dark'] .airdrop-bg,
+    html.dark .airdrop-bg {
+        background:
+            radial-gradient(58% 52% at 50% 44%, oklch(0.320 0.088 254 / 0.48) 0%, oklch(0.240 0.048 255 / 0.32) 48%, transparent 78%),
+            radial-gradient(45% 40% at 82% 14%, oklch(0.295 0.070 248 / 0.36) 0%, transparent 70%),
+            radial-gradient(42% 38% at 16% 86%, oklch(0.275 0.058 258 / 0.34) 0%, transparent 70%),
+            var(--color-canvas-50);
+    }
+
+    :root[data-theme='dark'] .airdrop-bg::before,
+    html.dark .airdrop-bg::before {
+        background-image:
+            radial-gradient(circle at 50% 46%, transparent 0 140px, oklch(0.660 0.140 253 / 0.15) 141px 142px, transparent 143px),
+            radial-gradient(circle at 50% 46%, transparent 0 245px, oklch(0.660 0.140 253 / 0.11) 246px 247px, transparent 248px),
+            radial-gradient(circle at 50% 46%, transparent 0 365px, oklch(0.660 0.140 253 / 0.08) 366px 367px, transparent 368px),
+            radial-gradient(circle at 50% 46%, transparent 0 500px, oklch(0.660 0.140 253 / 0.05) 501px 502px, transparent 503px);
+    }
+
+    .airdrop-card {
+        position: relative;
+        z-index: 1;
+        background-color: oklch(1 0 0 / 0.78);
+        -webkit-backdrop-filter: blur(24px) saturate(1.4);
+        backdrop-filter: blur(24px) saturate(1.4);
+        box-shadow:
+            inset 0 1px 0 0 oklch(1 0 0 / 0.85),
+            0 20px 50px -20px oklch(0.23 0.048 255 / 0.20);
+    }
+
+    :root[data-theme='dark'] .airdrop-card,
+    html.dark .airdrop-card {
+        background-color: oklch(0.235 0.030 255 / 0.74);
+        box-shadow:
+            inset 0 1px 0 0 oklch(1 0 0 / 0.08),
+            0 24px 56px -20px oklch(0 0 0 / 0.65);
+    }
+
+    @media print {
+        .airdrop-bg::before {
+            display: none !important;
+        }
+        .airdrop-header,
+        .sidebar-warm-surface,
+        .airdrop-card {
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
     }
 
     .sidebar-pill-active {

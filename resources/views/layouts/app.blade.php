@@ -35,7 +35,7 @@
         $initial = strtoupper(substr($currentUser?->name ?? 'G', 0, 1));
     @endphp
 
-    <header class="sticky top-0 z-30 border-b border-line-200 bg-canvas-100">
+    <header class="airdrop-header sticky top-0 z-30 border-b border-line-200/70">
         <div class="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div class="flex min-w-0 items-center gap-3">
                 <button type="button" data-sidebar-toggle aria-controls="application-sidebar" aria-expanded="false" class="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-line-200 bg-surface px-3 text-xs font-medium text-navy-900 transition hover:bg-canvas-200 lg:hidden">

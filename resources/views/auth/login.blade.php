@@ -22,13 +22,13 @@
     @ddfsnStyles
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-canvas-100 text-navy-900 antialiased">
+<body class="airdrop-bg min-h-screen text-navy-900 antialiased">
     <x-ui.toast-stack />
     <main class="flex min-h-screen flex-col items-center justify-center px-5 py-10 sm:px-8">
         <section
             data-login-single-panel
             aria-labelledby="login-heading"
-            class="login-panel-enter w-full max-w-md overflow-hidden rounded-surface border border-line-200 bg-surface shadow-surface"
+            class="airdrop-card login-panel-enter w-full max-w-md overflow-hidden rounded-surface border border-line-200/80"
         >
             <div class="h-1 w-full bg-primary-700" aria-hidden="true"></div>
 
