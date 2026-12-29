@@ -16,7 +16,7 @@
     $iconName = $icon === 'instagram' ? 'instagram' : $heroiconName;
     $iconVariant = $active ? 'solid' : 'outline';
     $iconClass = $active
-        ? 'h-[18px] w-[18px] shrink-0 text-primary-800'
+        ? 'h-[18px] w-[18px] shrink-0 text-primary-foreground'
         : 'h-[18px] w-[18px] shrink-0 text-soft-600 group-hover:text-navy-900';
 @endphp
 
@@ -25,9 +25,9 @@
     data-sidebar-close
     @if ($active) aria-current="page" @endif
     @class([
-        'group flex min-h-11 items-center gap-3 text-[13px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800',
-        'sidebar-pill-active z-10 py-2 pl-4 pr-5 font-semibold text-navy-900' => $active,
-        'mr-3 rounded-pill px-4 py-2 font-medium text-sidebar-foreground hover:bg-sidebar-active/75 hover:text-navy-900' => ! $active,
+        'group flex min-h-10 items-center gap-3 text-[13px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800',
+        'sidebar-pill-active px-3.5 py-2 font-semibold text-primary-foreground' => $active,
+        'rounded-xl px-3.5 py-2 font-medium text-sidebar-foreground hover:bg-sidebar-active/75 hover:text-navy-900' => ! $active,
     ])
 >
     @if ($heroiconName)

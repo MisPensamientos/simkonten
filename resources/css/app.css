@@ -382,33 +382,15 @@
 
     .sidebar-pill-active {
         position: relative;
-        background-color: var(--color-canvas-100);
-        color: var(--color-navy-900);
-        border-top-left-radius: 9999px;
-        border-bottom-left-radius: 9999px;
+        background-color: var(--color-primary-700);
+        color: var(--color-primary-foreground);
+        border-radius: 0.75rem;
+        box-shadow: 0 4px 12px -4px oklch(0.415 0.128 256 / 0.45);
     }
 
-    .sidebar-pill-active::before,
-    .sidebar-pill-active::after {
-        content: '';
-        position: absolute;
-        right: 0;
-        width: 16px;
-        height: 16px;
-        background-color: transparent;
-        pointer-events: none;
-    }
-
-    .sidebar-pill-active::before {
-        top: -16px;
-        border-bottom-right-radius: 16px;
-        box-shadow: 6px 6px 0 6px var(--color-canvas-100);
-    }
-
-    .sidebar-pill-active::after {
-        bottom: -16px;
-        border-top-right-radius: 16px;
-        box-shadow: 6px -6px 0 6px var(--color-canvas-100);
+    :root[data-theme='dark'] .sidebar-pill-active,
+    html.dark .sidebar-pill-active {
+        box-shadow: 0 4px 14px -4px oklch(0.580 0.145 254 / 0.45);
     }
 }
 

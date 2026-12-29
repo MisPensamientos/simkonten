@@ -20,7 +20,7 @@
         </div>
 
         {{-- Navigasi Utama --}}
-        <nav aria-label="Navigasi utama" class="flex-1 overflow-y-auto overflow-x-hidden pb-4 pl-3 pr-0 pt-4">
+        <nav aria-label="Navigasi utama" class="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4">
             <div class="space-y-1">
                 <x-sidebar-link href="{{ route(auth()->user()->isAdmin() ? 'admin.dashboard' : 'workspace.dashboard') }}" :active="request()->routeIs('admin.dashboard') || request()->routeIs('workspace.dashboard')" icon="dashboard">
                     Dashboard
