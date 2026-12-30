@@ -332,7 +332,7 @@ class PreserveAdminImigrasiSeeder extends Seeder
                     'content_type_id' => $contentTypes[$def['type']]->id,
                     'created_by' => $def['creator']->id,
                     'title' => $def['title'],
-                    'description' => $def['description'],
+                    'description' => null,
                     'caption' => $def['caption'],
                     'hashtags' => $def['hashtags'],
                     'aspect_ratio' => $def['aspect_ratio'],

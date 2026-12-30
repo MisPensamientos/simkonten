@@ -28,7 +28,7 @@
         'isVideo' => $file->isVideo(),
     ])->values();
     $existingPreviewFile = $existingPreviewFiles->first();
-    $canDirectSubmit = ! $isAdmin && (! $isEdit || ($content && $content->isEditable() && $content->files()->exists()));
+    $canDirectSubmit = ! $isAdmin && (! $isEdit || ($content && $content->isEditable()));
 @endphp
 
 <div class="space-y-5">
@@ -142,72 +142,70 @@
                     </div>
                 </x-ui.panel>
 
-                @if (! $isEdit)
-                    <x-ui.panel title="Unggah media">
-                        <div class="space-y-4">
-                            <div class="rounded-control border border-dashed border-line-300 bg-canvas-50 p-5 text-center transition hover:border-primary-400">
-                                <x-heroicon-o-cloud-arrow-up class="mx-auto size-8 text-soft-400" aria-hidden="true" />
-                                <div class="mt-2 flex flex-wrap items-center justify-center gap-2">
-                                    <label for="media" class="inline-flex cursor-pointer items-center gap-1.5 rounded-control bg-primary-700 px-3.5 py-2 text-[12px] font-medium text-primary-foreground transition hover:bg-primary-800">
-                                        Pilih file media
-                                    </label>
-                                    <label data-add-slide-btn class="hidden cursor-pointer items-center gap-1.5 rounded-control border border-line-200 bg-surface px-3.5 py-2 text-[12px] font-medium text-navy-900 transition hover:bg-canvas-100">
-                                        <x-heroicon-o-plus class="size-3.5" aria-hidden="true" />
-                                        <span>Tambah slide</span>
-                                        <input
-                                            type="file"
-                                            multiple
-                                            accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/x-msvideo"
-                                            class="sr-only"
-                                            data-add-slide-input
-                                        />
-                                    </label>
-                                </div>
-                                <input
-                                    id="media"
-                                    name="media[]"
-                                    type="file"
-                                    accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime"
-                                    class="sr-only"
-                                    data-media-input
-                                />
-                                <p class="mt-2 text-[11px] text-soft-500" data-media-hint>
-                                    JPG, PNG, WEBP, GIF, MP4, atau MOV · maks 50 MB/file.
-                                </p>
-                            </div>
-
-                            <div data-media-grid-bar class="hidden items-center justify-between gap-2 text-[12px]">
-                                <span data-media-count-label class="font-medium text-navy-900">0 media terpilih</span>
-                                <button
-                                    type="button"
-                                    data-media-clear-all
-                                    class="inline-flex items-center gap-1 rounded-control px-2 py-1 text-[11px] font-medium text-danger-700 transition hover:bg-danger-50"
-                                >
-                                    <x-heroicon-o-trash class="size-3.5" aria-hidden="true" />
-                                    Hapus semua
-                                </button>
+                <x-ui.panel :title="$isEdit ? 'Ganti / edit media' : 'Unggah media'">
+                    <div class="space-y-4">
+                        <div class="rounded-control border border-dashed border-line-300 bg-canvas-50 p-5 text-center transition hover:border-primary-400">
+                            <x-heroicon-o-cloud-arrow-up class="mx-auto size-8 text-soft-400" aria-hidden="true" />
+                            <div class="mt-2 flex flex-wrap items-center justify-center gap-2">
+                                <label for="media" class="inline-flex cursor-pointer items-center gap-1.5 rounded-control bg-primary-700 px-3.5 py-2 text-[12px] font-medium text-primary-foreground transition hover:bg-primary-800">
+                                    {{ $isEdit ? 'Pilih file media baru' : 'Pilih file media' }}
+                                </label>
+                                <label data-add-slide-btn class="hidden cursor-pointer items-center gap-1.5 rounded-control border border-line-200 bg-surface px-3.5 py-2 text-[12px] font-medium text-navy-900 transition hover:bg-canvas-100">
+                                    <x-heroicon-o-plus class="size-3.5" aria-hidden="true" />
+                                    <span>Tambah slide</span>
+                                    <input
+                                        type="file"
+                                        multiple
+                                        accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/x-msvideo"
+                                        class="sr-only"
+                                        data-add-slide-input
+                                    />
+                                </label>
                             </div>
                             <input
+                                id="media"
+                                name="media[]"
                                 type="file"
-                                accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/x-msvideo"
+                                accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime"
                                 class="sr-only"
-                                data-replace-slide-input
+                                data-media-input
                             />
-
-                            <div class="hidden grid-cols-3 gap-2.5 sm:grid-cols-4" data-media-preview-grid></div>
-
-                            <input type="hidden" name="video_crops" value="{}" data-video-crops-input />
-                            <div class="hidden" data-video-cover-inputs></div>
-
-                            @error('media')
-                                <x-ui.helper variant="error">{{ $message }}</x-ui.helper>
-                            @enderror
-                            @error('media.*')
-                                <x-ui.helper variant="error">{{ $message }}</x-ui.helper>
-                            @enderror
+                            <p class="mt-2 text-[11px] text-soft-500" data-media-hint>
+                                {{ $isEdit ? 'Opsional — media lama tetap dipakai bila tidak memilih file baru. Maks 50 MB/file.' : 'JPG, PNG, WEBP, GIF, MP4, atau MOV · maks 50 MB/file.' }}
+                            </p>
                         </div>
-                    </x-ui.panel>
-                @endif
+
+                        <div data-media-grid-bar class="hidden items-center justify-between gap-2 text-[12px]">
+                            <span data-media-count-label class="font-medium text-navy-900">0 media terpilih</span>
+                            <button
+                                type="button"
+                                data-media-clear-all
+                                class="inline-flex items-center gap-1 rounded-control px-2 py-1 text-[11px] font-medium text-danger-700 transition hover:bg-danger-50"
+                            >
+                                <x-heroicon-o-trash class="size-3.5" aria-hidden="true" />
+                                Hapus semua
+                            </button>
+                        </div>
+                        <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/x-msvideo"
+                            class="sr-only"
+                            data-replace-slide-input
+                        />
+
+                        <div class="hidden grid-cols-3 gap-2.5 sm:grid-cols-4" data-media-preview-grid></div>
+
+                        <input type="hidden" name="video_crops" value="{}" data-video-crops-input />
+                        <div class="hidden" data-video-cover-inputs></div>
+
+                        @error('media')
+                            <x-ui.helper variant="error">{{ $message }}</x-ui.helper>
+                        @enderror
+                        @error('media.*')
+                            <x-ui.helper variant="error">{{ $message }}</x-ui.helper>
+                        @enderror
+                    </div>
+                </x-ui.panel>
 
                 <x-ui.panel title="Caption & hashtag">
                     <div class="space-y-4">

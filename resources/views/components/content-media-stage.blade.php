@@ -35,15 +35,7 @@
     {{-- Header Panel Pratinjau Instagram --}}
     <div class="flex items-center justify-between gap-2 border-b border-line-100 px-4 py-2.5">
         <span class="text-[12px] font-semibold text-navy-900">Pratinjau Instagram</span>
-
-        @if ($slideCount > 0)
-            <div data-stage-zoom-controls class="{{ $firstFile && $firstFile->isImage() ? 'inline-flex' : 'hidden' }} items-center gap-1 rounded-control border border-line-200 bg-canvas-50 p-0.5">
-                <button type="button" data-stage-zoom-out aria-label="Perkecil preview" class="inline-flex h-6 w-6 items-center justify-center rounded-[5px] text-xs font-semibold text-navy-900 transition hover:bg-canvas-200">−</button>
-                <span data-stage-zoom-label class="min-w-[38px] text-center text-[11px] font-medium tabular-nums text-navy-900">100%</span>
-                <button type="button" data-stage-zoom-in aria-label="Perbesar preview" class="inline-flex h-6 w-6 items-center justify-center rounded-[5px] text-xs font-semibold text-navy-900 transition hover:bg-canvas-200">+</button>
-                <button type="button" data-stage-zoom-reset aria-label="Reset zoom" class="hidden h-6 items-center rounded-[5px] px-1.5 text-[10px] font-medium text-primary-700 transition hover:bg-canvas-200">Reset</button>
-            </div>
-        @endif
+        <span class="rounded-control bg-canvas-100 px-2 py-0.5 text-[10.5px] font-medium tabular-nums text-soft-500">{{ $ratioLabel }}</span>
     </div>
 
     {{-- Bingkai Mockup Instagram --}}
@@ -241,114 +233,10 @@
                     const prevBtn = stage.querySelector('[data-stage-prev]');
                     const nextBtn = stage.querySelector('[data-stage-next]');
 
-                    const zoomControls = stage.querySelector('[data-stage-zoom-controls]');
-                    const zoomInBtn = stage.querySelector('[data-stage-zoom-in]');
-                    const zoomOutBtn = stage.querySelector('[data-stage-zoom-out]');
-                    const zoomResetBtn = stage.querySelector('[data-stage-zoom-reset]');
-                    const zoomLabel = stage.querySelector('[data-stage-zoom-label]');
-
                     let activeIndex = 0;
-                    let zoom = 1;
-                    let panX = 0;
-                    let panY = 0;
-                    let dragging = false;
-                    let dragStartX = 0;
-                    let dragStartY = 0;
-                    let startPanX = 0;
-                    let startPanY = 0;
-
-                    const getActiveSlide = () => slides[activeIndex];
-                    const getActiveImg = () => getActiveSlide()?.querySelector('[data-stage-zoom-img]');
-
-                    const applyZoomTransform = () => {
-                        const slide = getActiveSlide();
-                        const img = getActiveImg();
-                        const isImage = slide?.dataset.isImage === '1';
-
-                        if (zoomControls) {
-                            zoomControls.classList.toggle('hidden', !isImage);
-                            zoomControls.classList.toggle('inline-flex', isImage);
-                        }
-
-                        if (!slide || !img || !isImage) return;
-
-                        const maxX = Math.max(0, (slide.clientWidth * (zoom - 1)) / 2);
-                        const maxY = Math.max(0, (slide.clientHeight * (zoom - 1)) / 2);
-                        panX = Math.max(-maxX, Math.min(maxX, panX));
-                        panY = Math.max(-maxY, Math.min(maxY, panY));
-
-                        img.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
-                        slide.classList.toggle('cursor-grab', zoom > 1 && !dragging);
-                        slide.classList.toggle('cursor-grabbing', zoom > 1 && dragging);
-                        slide.classList.toggle('touch-none', zoom > 1);
-
-                        if (zoomLabel) zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
-                        if (zoomResetBtn) {
-                            zoomResetBtn.classList.toggle('hidden', zoom <= 1 && panX === 0 && panY === 0);
-                            zoomResetBtn.classList.toggle('inline-flex', zoom > 1 || panX !== 0 || panY !== 0);
-                        }
-                    };
-
-                    const resetZoom = () => {
-                        zoom = 1;
-                        panX = 0;
-                        panY = 0;
-                        dragging = false;
-                        applyZoomTransform();
-                    };
-
-                    const setZoom = (nextZoom) => {
-                        zoom = Math.max(1, Math.min(3, Math.round(nextZoom * 100) / 100));
-                        if (zoom === 1) {
-                            panX = 0;
-                            panY = 0;
-                        }
-                        applyZoomTransform();
-                    };
-
-                    zoomInBtn?.addEventListener('click', () => setZoom(zoom + 0.25));
-                    zoomOutBtn?.addEventListener('click', () => setZoom(zoom - 0.25));
-                    zoomResetBtn?.addEventListener('click', resetZoom);
-
-                    slides.forEach((slide) => {
-                        slide.addEventListener('pointerdown', (event) => {
-                            if (slide.dataset.isImage !== '1' || zoom <= 1) return;
-                            dragging = true;
-                            dragStartX = event.clientX;
-                            dragStartY = event.clientY;
-                            startPanX = panX;
-                            startPanY = panY;
-                            slide.setPointerCapture(event.pointerId);
-                            applyZoomTransform();
-                        });
-
-                        slide.addEventListener('pointermove', (event) => {
-                            if (!dragging) return;
-                            panX = startPanX + (event.clientX - dragStartX);
-                            panY = startPanY + (event.clientY - dragStartY);
-                            applyZoomTransform();
-                        });
-
-                        const stopDrag = () => {
-                            if (!dragging) return;
-                            dragging = false;
-                            applyZoomTransform();
-                        };
-
-                        slide.addEventListener('pointerup', stopDrag);
-                        slide.addEventListener('pointercancel', stopDrag);
-
-                        slide.addEventListener('wheel', (event) => {
-                            if (slide.dataset.isImage !== '1') return;
-                            if (!event.ctrlKey && zoom <= 1 && event.deltaY > 0) return;
-                            event.preventDefault();
-                            setZoom(zoom + (event.deltaY < 0 ? 0.15 : -0.15));
-                        }, { passive: false });
-                    });
 
                     if (slides.length > 1) {
                         const showSlide = (nextIndex) => {
-                            resetZoom();
                             activeIndex = (nextIndex + slides.length) % slides.length;
 
                             slides.forEach((slide, idx) => {
@@ -384,7 +272,6 @@
                             const current = slides[activeIndex];
                             if (current && filenameEl) filenameEl.textContent = current.dataset.fileName || '';
                             if (current && filemetaEl) filemetaEl.textContent = current.dataset.fileMeta || '';
-                            applyZoomTransform();
                         };
 
                         prevBtn?.addEventListener('click', () => showSlide(activeIndex - 1));
@@ -402,8 +289,6 @@
                             }
                         });
                     }
-
-                    applyZoomTransform();
                 });
             });
         </script>

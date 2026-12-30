@@ -360,92 +360,222 @@ class ContentController extends Controller
     {
         Gate::authorize('update', $content);
 
+        $uploadedFiles = array_values(array_filter(
+            $request->file('media', []),
+            fn ($item): bool => $item instanceof UploadedFile,
+        ));
+
         $submitAfterUpdate = $request->user()->isUser()
             && $request->input('submit_action') === 'submit'
             && $content->isEditable()
-            && $content->files()->exists();
+            && ($uploadedFiles !== [] || $content->files()->exists());
 
-        DB::transaction(function () use ($request, $content, $submitAfterUpdate) {
-            $targetType = ContentType::findOrFail($request->validated('content_type_id'));
-            $aspectRatio = $request->validated('aspect_ratio')
-                ?: $content->aspect_ratio
-                ?: Content::defaultAspectRatioForType($targetType->slug);
+        $disk = Storage::disk('local');
+        $storedPaths = [];
+        $oldPathsToDelete = [];
 
-            if (! in_array($aspectRatio, Content::allowedAspectRatiosForType($targetType->slug), true)) {
-                $aspectRatio = Content::defaultAspectRatioForType($targetType->slug);
-            }
+        try {
+            DB::transaction(function () use ($request, $content, $submitAfterUpdate, $uploadedFiles, $disk, &$storedPaths, &$oldPathsToDelete) {
+                $targetType = ContentType::findOrFail($request->validated('content_type_id'));
+                $aspectRatio = $request->validated('aspect_ratio')
+                    ?: $content->aspect_ratio
+                    ?: Content::defaultAspectRatioForType($targetType->slug);
 
-            $attributes = [
-                'content_type_id' => $request->validated('content_type_id'),
-                'aspect_ratio' => $aspectRatio,
-                'title' => $request->validated('title'),
-                'description' => $request->validated('description'),
-                'caption' => $request->validated('caption'),
-                'hashtags' => Content::normalizeHashtags($request->validated('hashtags')),
-                'status' => $submitAfterUpdate ? Content::STATUS_SUBMITTED : $request->validated('status'),
-            ];
+                if (! in_array($aspectRatio, Content::allowedAspectRatiosForType($targetType->slug), true)) {
+                    $aspectRatio = Content::defaultAspectRatioForType($targetType->slug);
+                }
 
-            if ($submitAfterUpdate) {
-                $attributes['submitted_at'] = now();
-                $attributes['reviewed_by'] = null;
-                $attributes['reviewed_at'] = null;
-                $attributes['review_note'] = null;
-                $attributes['approved_at'] = null;
-            }
+                $attributes = [
+                    'content_type_id' => $request->validated('content_type_id'),
+                    'aspect_ratio' => $aspectRatio,
+                    'title' => $request->validated('title'),
+                    'caption' => $request->validated('caption'),
+                    'hashtags' => Content::normalizeHashtags($request->validated('hashtags')),
+                    'status' => $submitAfterUpdate ? Content::STATUS_SUBMITTED : $request->validated('status'),
+                ];
 
-            if ($request->user()->isAdmin()) {
-                $attributes['scheduled_at'] = TimezoneService::toUtcFromWita($request->validated('scheduled_at'));
-            }
+                if ($request->has('description')) {
+                    $attributes['description'] = $request->validated('description');
+                }
 
-            $content->update($attributes);
+                if ($submitAfterUpdate) {
+                    $attributes['submitted_at'] = now();
+                    $attributes['reviewed_by'] = null;
+                    $attributes['reviewed_at'] = null;
+                    $attributes['review_note'] = null;
+                    $attributes['approved_at'] = null;
+                }
 
-            // TASK-28.1: Pastikan Publication draft ada jika konten IN_PROGRESS dan memiliki jadwal
-            if ($content->status === Content::STATUS_APPROVED && $content->scheduled_at) {
-                $contentTypeSlug = strtolower((string) ($content->contentType?->slug ?? ''));
-                if (in_array($contentTypeSlug, InstagramPublishGuard::SUPPORTED_CONTENT_TYPES, true)) {
-                    $instagram = Platform::query()->where('slug', 'instagram')->first();
-                    if ($instagram) {
-                        Publication::firstOrCreate(
-                            [
-                                'content_id' => $content->id,
-                                'platform_id' => $instagram->id,
-                            ],
-                            [
-                                'status' => Publication::STATUS_DRAFT,
-                            ]
-                        );
+                if ($request->user()->isAdmin()) {
+                    $attributes['scheduled_at'] = TimezoneService::toUtcFromWita($request->validated('scheduled_at'));
+                }
+
+                $content->update($attributes);
+
+                if ($uploadedFiles !== []) {
+                    $existingFiles = $content->files()->get();
+                    foreach ($existingFiles as $existingFile) {
+                        if (! $existingFile->isExternalUrl() && ! empty($existingFile->file_path)) {
+                            $oldPathsToDelete[] = $existingFile->file_path;
+                        }
+                        if (! empty($existingFile->cover_path)) {
+                            $oldPathsToDelete[] = $existingFile->cover_path;
+                        }
+                    }
+                    $content->files()->delete();
+
+                    $videoCropsRaw = json_decode((string) $request->input('video_crops', '{}'), true);
+                    $videoCrops = is_array($videoCropsRaw) ? $videoCropsRaw : [];
+                    $videoCropService = app(VideoCropService::class);
+                    $mediaCompatibility = app(ContentMediaCompatibility::class);
+                    $contentTypeSlug = $targetType->slug;
+                    $durationBounds = $mediaCompatibility->videoDurationBounds($contentTypeSlug);
+
+                    foreach ($uploadedFiles as $index => $uploadedFile) {
+                        $extension = $uploadedFile->getClientOriginalExtension();
+                        $hashName = Str::random(40).($extension ? '.'.$extension : '');
+                        $storedPath = $disk->putFileAs('content_files/'.$content->id, $uploadedFile, $hashName);
+                        $storedPaths[] = $storedPath;
+
+                        $mimeType = $uploadedFile->getMimeType() ?: 'application/octet-stream';
+                        $isVideo = str_starts_with(strtolower($mimeType), 'video/')
+                            || in_array(strtolower($extension), ['mp4', 'mov', 'avi'], true);
+                        $coverPath = null;
+                        $videoJobPayload = null;
+
+                        if ($isVideo) {
+                            $cropOpts = is_array($videoCrops[$index] ?? null) ? $videoCrops[$index] : [];
+
+                            $probedDuration = $videoCropService->probeDuration($storedPath);
+                            if ($probedDuration !== null) {
+                                $trimStart = isset($cropOpts['trimStart']) && is_numeric($cropOpts['trimStart'])
+                                    ? max(0.0, (float) $cropOpts['trimStart'])
+                                    : 0.0;
+                                $trimEnd = isset($cropOpts['trimEnd']) && is_numeric($cropOpts['trimEnd']) && (float) $cropOpts['trimEnd'] > $trimStart
+                                    ? min($probedDuration, (float) $cropOpts['trimEnd'])
+                                    : $probedDuration;
+                                $effectiveDuration = min($durationBounds['max'], max(0.0, $trimEnd - $trimStart));
+
+                                $durationError = $mediaCompatibility->validateVideoDuration($contentTypeSlug, $effectiveDuration);
+                                if ($durationError !== null) {
+                                    throw ValidationException::withMessages([
+                                        'media' => $durationError,
+                                    ]);
+                                }
+                            }
+
+                            $customCover = $request->file("video_covers.{$index}");
+                            $extractCover = true;
+                            $coverTime = isset($cropOpts['coverTime']) && is_numeric($cropOpts['coverTime'])
+                                ? max(0.0, (float) $cropOpts['coverTime'])
+                                : 0.0;
+
+                            if ($customCover instanceof UploadedFile && $customCover->isValid()) {
+                                $coverExt = $customCover->getClientOriginalExtension() ?: 'jpg';
+                                $coverPath = $disk->putFileAs(
+                                    'content_files/'.$content->id,
+                                    $customCover,
+                                    'cover-'.Str::random(32).'.'.$coverExt,
+                                );
+                                $storedPaths[] = $coverPath;
+                                $extractCover = false;
+                            }
+
+                            $videoJobPayload = [
+                                'cropOpts' => $cropOpts,
+                                'maxDuration' => $durationBounds['max'],
+                                'extractCover' => $extractCover,
+                                'coverTime' => $coverTime,
+                            ];
+                        }
+
+                        $createdFile = ContentFile::create([
+                            'content_id' => $content->id,
+                            'uploaded_by' => $request->user()->id,
+                            'file_name' => $uploadedFile->getClientOriginalName(),
+                            'file_path' => $storedPath,
+                            'cover_path' => $coverPath,
+                            'file_type' => $mimeType,
+                            'file_size' => $disk->exists($storedPath) ? $disk->size($storedPath) : $uploadedFile->getSize(),
+                            'version' => $index + 1,
+                            'uploaded_at' => now(),
+                        ]);
+
+                        if ($videoJobPayload !== null) {
+                            ProcessUploadedVideoJob::dispatch(
+                                contentFileId: $createdFile->id,
+                                aspectRatio: $aspectRatio,
+                                cropOptions: $videoJobPayload['cropOpts'],
+                                maxDuration: $videoJobPayload['maxDuration'],
+                                extractCover: $videoJobPayload['extractCover'],
+                                coverTime: $videoJobPayload['coverTime'],
+                            )->afterCommit();
+                        }
                     }
                 }
-            }
 
-            ActivityLog::create([
-                'user_id' => $request->user()->id,
-                'activity' => 'UPDATE_CONTENT',
-                'description' => "Memperbarui konten: {$content->title}",
-                'created_at' => now(),
-            ]);
+                // TASK-28.1: Pastikan Publication draft ada jika konten IN_PROGRESS dan memiliki jadwal
+                if ($content->status === Content::STATUS_APPROVED && $content->scheduled_at) {
+                    $contentTypeSlug = strtolower((string) ($content->contentType?->slug ?? ''));
+                    if (in_array($contentTypeSlug, InstagramPublishGuard::SUPPORTED_CONTENT_TYPES, true)) {
+                        $instagram = Platform::query()->where('slug', 'instagram')->first();
+                        if ($instagram) {
+                            Publication::firstOrCreate(
+                                [
+                                    'content_id' => $content->id,
+                                    'platform_id' => $instagram->id,
+                                ],
+                                [
+                                    'status' => Publication::STATUS_DRAFT,
+                                ]
+                            );
+                        }
+                    }
+                }
 
-            if ($submitAfterUpdate) {
                 ActivityLog::create([
                     'user_id' => $request->user()->id,
-                    'activity' => 'SUBMIT_CONTENT',
-                    'description' => "Mengirim konten untuk ditinjau: {$content->title}",
+                    'activity' => 'UPDATE_CONTENT',
+                    'description' => "Memperbarui konten: {$content->title}",
                     'created_at' => now(),
                 ]);
 
-                $notifications = app(NotificationService::class);
-                User::query()
-                    ->where('role', User::ROLE_ADMIN)
-                    ->where('is_active', true)
-                    ->each(fn (User $admin) => $notifications->send(
-                        $admin,
-                        'Konten menunggu tinjauan',
-                        "{$request->user()->name} mengirim {$content->title} untuk ditinjau.",
-                        'content_submitted',
-                        $content->id,
-                    ));
+                if ($submitAfterUpdate) {
+                    ActivityLog::create([
+                        'user_id' => $request->user()->id,
+                        'activity' => 'SUBMIT_CONTENT',
+                        'description' => "Mengirim konten untuk ditinjau: {$content->title}",
+                        'created_at' => now(),
+                    ]);
+
+                    $notifications = app(NotificationService::class);
+                    User::query()
+                        ->where('role', User::ROLE_ADMIN)
+                        ->where('is_active', true)
+                        ->each(fn (User $admin) => $notifications->send(
+                            $admin,
+                            'Konten menunggu tinjauan',
+                            "{$request->user()->name} mengirim {$content->title} untuk ditinjau.",
+                            'content_submitted',
+                            $content->id,
+                        ));
+                }
+            });
+        } catch (\Throwable $e) {
+            foreach ($storedPaths as $path) {
+                if ($path && $disk->exists($path)) {
+                    $disk->delete($path);
+                }
             }
-        });
+
+            throw $e;
+        }
+
+        foreach ($oldPathsToDelete as $oldPath) {
+            if ($oldPath && $disk->exists($oldPath)) {
+                $disk->delete($oldPath);
+            }
+        }
 
         $message = $submitAfterUpdate
             ? "Konten '{$content->title}' diperbarui dan dikirim untuk ditinjau admin."

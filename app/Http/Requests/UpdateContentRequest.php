@@ -7,6 +7,7 @@ use App\Models\ContentType;
 use App\Services\ContentMediaCompatibility;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 
 class UpdateContentRequest extends FormRequest
@@ -76,6 +77,31 @@ class UpdateContentRequest extends FormRequest
             'scheduled_at' => $this->user()?->isAdmin()
                 ? ['nullable', 'date']
                 : ['prohibited'],
+            'video_crops' => [
+                'nullable',
+                'string',
+                'max:20000',
+            ],
+            'video_covers' => [
+                'nullable',
+                'array',
+                'max:5',
+            ],
+            'video_covers.*' => [
+                'nullable',
+                'file',
+                'mimes:jpg,jpeg,png,webp',
+                'max:10240',
+            ],
+            'media' => [
+                'nullable',
+                'array',
+                'max:5',
+            ],
+            'media.*' => [
+                'file',
+                'max:51200',
+            ],
             'submit_action' => [
                 'nullable',
                 Rule::in(['draft', 'submit']),
@@ -85,7 +111,8 @@ class UpdateContentRequest extends FormRequest
 
     /**
      * Validasi tambahan setelah aturan utama: perubahan jenis konten tidak boleh
-     * membuat file materi yang sudah tersimpan menjadi tidak kompatibel (TASK-27).
+     * membuat file materi yang sudah tersimpan menjadi tidak kompatibel (TASK-27),
+     * serta memvalidasi media baru bila pengguna mengunggah ulang saat edit.
      *
      * @return array<int, callable>
      */
@@ -99,14 +126,50 @@ class UpdateContentRequest extends FormRequest
                     return;
                 }
 
-                $newContentTypeId = $this->input('content_type_id');
+                $newContentTypeId = $this->input('content_type_id') ?: $content->content_type_id;
+                $slug = ContentType::whereKey($newContentTypeId)->value('slug');
+                $uploadedFiles = array_values(array_filter(
+                    (array) $this->file('media', []),
+                    fn ($item): bool => $item instanceof UploadedFile,
+                ));
 
-                // Tidak ada perubahan jenis konten: file existing tetap valid.
-                if ($newContentTypeId === null || (int) $newContentTypeId === (int) $content->content_type_id) {
+                if ($uploadedFiles !== []) {
+                    if ($slug !== 'carousel' && count($uploadedFiles) > 1) {
+                        $validator->errors()->add('media', 'Jenis konten ini hanya menerima satu berkas media.');
+
+                        return;
+                    }
+
+                    if ($slug === 'carousel' && count($uploadedFiles) === 1) {
+                        $singleFile = $uploadedFiles[0];
+                        $ext = strtolower(pathinfo($singleFile->getClientOriginalName(), PATHINFO_EXTENSION));
+                        $mime = strtolower((string) ($singleFile->getMimeType() ?: ''));
+                        if (str_starts_with($mime, 'video/') || in_array($ext, ['mp4', 'mov', 'avi'], true)) {
+                            $validator->errors()->add(
+                                'media',
+                                'Untuk 1 video gunakan jenis Reels atau Story. Tambahkan slide lain untuk membuat Carousel campur.',
+                            );
+
+                            return;
+                        }
+                    }
+
+                    $compatibility = app(ContentMediaCompatibility::class);
+                    foreach ($uploadedFiles as $uploadedFile) {
+                        $error = $compatibility->compatibilityError($slug, $uploadedFile);
+                        if ($error !== null) {
+                            $validator->errors()->add('media', $error);
+                            break;
+                        }
+                    }
+
                     return;
                 }
 
-                $slug = ContentType::whereKey($newContentTypeId)->value('slug');
+                // Tidak ada file baru & tidak ada perubahan jenis konten: file existing tetap valid.
+                if ((int) $newContentTypeId === (int) $content->content_type_id) {
+                    return;
+                }
 
                 $incompatible = app(ContentMediaCompatibility::class)
                     ->incompatibleStoredFileNames($slug, $content->files()->get(['id', 'file_name', 'file_type']));

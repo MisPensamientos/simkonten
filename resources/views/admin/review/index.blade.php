@@ -114,13 +114,6 @@
                                 </div>
                             @endif
 
-                            @if ($selected->description)
-                                <div class="border-t border-line-100 pt-3">
-                                    <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-soft-400">Catatan konsep</p>
-                                    <p class="mt-1 whitespace-pre-line text-[13px] text-soft-600">{{ $selected->description }}</p>
-                                </div>
-                            @endif
-
                             {{-- 1-Click Approve & Inline Revision Form --}}
                             <div class="space-y-4 border-t border-line-100 pt-4">
                                 <form method="POST" action="{{ route('admin.review.approve', $selected) }}">

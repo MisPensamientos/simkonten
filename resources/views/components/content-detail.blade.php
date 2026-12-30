@@ -201,9 +201,9 @@
                 @endif
             </div>
 
-            {{-- Kartu 2: Detail Materi (Caption, Hashtag, Catatan Konsep & Info Berkas) --}}
+            {{-- Kartu 2: Detail Materi (Caption & Hashtag) --}}
             @php
-                $hasAnyCopy = filled($content->caption) || filled($content->description) || $content->hashtagList() !== [];
+                $hasAnyCopy = filled($content->caption) || $content->hashtagList() !== [];
             @endphp
             <div class="rounded-surface border border-line-100 bg-surface p-5 space-y-4">
                 <div class="border-b border-line-100 pb-3">
@@ -228,15 +228,8 @@
                             </div>
                         </div>
                     @endif
-
-                    @if (filled($content->description))
-                        <div class="{{ filled($content->caption) || $content->hashtagList() !== [] ? 'border-t border-line-100 pt-3.5' : '' }}">
-                            <p class="text-[11px] font-semibold uppercase tracking-[0.08em] text-soft-400">Catatan konsep</p>
-                            <p class="mt-1.5 whitespace-pre-line text-[13px] leading-relaxed text-navy-800">{{ $content->description }}</p>
-                        </div>
-                    @endif
                 @else
-                    <p class="text-[13px] text-soft-500">Belum ada caption, hashtag, atau catatan konsep yang ditambahkan.</p>
+                    <p class="text-[13px] text-soft-500">Belum ada caption atau hashtag yang ditambahkan.</p>
                 @endif
             </div>
         </div>
