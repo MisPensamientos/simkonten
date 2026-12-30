@@ -131,10 +131,10 @@ class PreserveAdminImigrasiSeeder extends Seeder
             |--------------------------------------------------------------------------
             */
             $videoUrls = [
-                'blazes' => 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-                'escapes' => 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
-                'fun' => 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
-                'joyrides' => 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4',
+                'blazes' => 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+                'escapes' => 'https://samplelib.com/lib/preview/mp4/sample-5s.mp4',
+                'fun' => 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+                'joyrides' => 'https://samplelib.com/lib/preview/mp4/sample-5s.mp4',
             ];
 
             $contentDefs = [
