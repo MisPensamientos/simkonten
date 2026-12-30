@@ -671,6 +671,11 @@
             let startOffsetX = 0;
             let startOffsetY = 0;
             let isExporting = false;
+            let isEditMode = false;
+            let mediaModified = true;
+            const markMediaModified = () => {
+                mediaModified = true;
+            };
 
             const getSelectedSlug = () => {
                 const option = typeSelect?.options[typeSelect.selectedIndex];
@@ -1271,6 +1276,7 @@
             const removeSlideAt = (idx) => {
                 const removed = mediaItems[idx];
                 if (!removed) return;
+                markMediaModified();
                 if (removed.url && !removed.isExisting) URL.revokeObjectURL(removed.url);
                 if (removed.customCoverUrl) URL.revokeObjectURL(removed.customCoverUrl);
                 mediaItems.splice(idx, 1);
@@ -1851,8 +1857,22 @@
 
             form.addEventListener('submit', async (event) => {
                 syncVideoCropsPayload();
-                const hasImages = mediaItems.some((item) => item.isImage && !item.isExisting && item.file);
-                if (!hasImages || isExporting || !mediaInput || typeof DataTransfer === 'undefined') {
+
+                if (isEditMode && !mediaModified) {
+                    if (mediaInput && typeof DataTransfer !== 'undefined') {
+                        mediaInput.files = new DataTransfer().files;
+                    }
+                    return;
+                }
+
+                const uploadableItems = mediaItems.filter((item) => !item.isExisting && item.file);
+                if (uploadableItems.length === 0 || isExporting || !mediaInput || typeof DataTransfer === 'undefined') {
+                    return;
+                }
+
+                const hasImages = uploadableItems.some((item) => item.isImage);
+                if (!hasImages) {
+                    syncMediaInputFiles();
                     return;
                 }
 
@@ -1862,7 +1882,7 @@
                 try {
                     const ratio = getSelectedRatio();
                     const dt = new DataTransfer();
-                    for (const item of mediaItems) {
+                    for (const item of uploadableItems) {
                         if (item.isImage) {
                             const croppedFile = await cropImageToFile(item, ratio);
                             dt.items.add(croppedFile);
@@ -1893,16 +1913,36 @@
             };
 
             typeSelect?.addEventListener('change', syncTypeConstraints);
-            ratioInputs.forEach((input) => input.addEventListener('change', updatePreviewRatio));
-            mediaInput?.addEventListener('change', renderPreviews);
+            ratioInputs.forEach((input) => input.addEventListener('change', () => {
+                markMediaModified();
+                updatePreviewRatio();
+            }));
+            mediaInput?.addEventListener('change', () => {
+                markMediaModified();
+                renderPreviews();
+            });
+            addSlideInput?.addEventListener('change', markMediaModified);
+            replaceSlideInput?.addEventListener('change', markMediaModified);
+            mediaClearAllBtn?.addEventListener('click', markMediaModified);
+            [zoomSlider, videoZoomSlider, videoCoverSlider].forEach((el) => el?.addEventListener('input', markMediaModified));
+            [zoomInBtn, zoomOutBtn, cropResetBtn, videoCropResetBtn, videoCoverClearBtn].forEach((el) => el?.addEventListener('click', markMediaModified));
+            videoCoverPicker?.addEventListener('change', markMediaModified);
+            trimTrack?.addEventListener('pointerdown', markMediaModified);
+            liveStage?.addEventListener('pointerdown', () => {
+                if (mediaItems[activeIndex] && !mediaItems[activeIndex].isExisting) {
+                    markMediaModified();
+                }
+            });
             captionInput?.addEventListener('input', syncTextPreview);
             hashtagsInput?.addEventListener('input', syncTextPreview);
 
-            // Inisialisasi slide existing untuk mode edit (mendukung Reels & Carousel campur)
+            // Inisialisasi & hydrate slide existing untuk mode edit agar kontrol crop/trim/ganti langsung aktif
             if (livePreviewRoot?.dataset.existingMedia) {
                 try {
                     const existing = JSON.parse(livePreviewRoot.dataset.existingMedia);
                     if (Array.isArray(existing) && existing.length > 0) {
+                        isEditMode = true;
+                        mediaModified = false;
                         mediaItems = existing.map((file) => ({
                             file: null,
                             name: file.name,
@@ -1916,9 +1956,41 @@
                             natW: 0,
                             natH: 0,
                             dirty: false,
+                            videoDuration: 0,
+                            trimStart: 0,
+                            trimEnd: 0,
+                            coverTime: 0,
+                            customCoverFile: null,
+                            customCoverUrl: null,
                         }));
                         activeIndex = 0;
-                        renderActiveStage();
+                        rebuildPreviewGrid();
+
+                        (async () => {
+                            let hydratedAny = false;
+                            await Promise.all(mediaItems.map(async (item) => {
+                                try {
+                                    const res = await fetch(item.url, { credentials: 'same-origin' });
+                                    if (!res.ok) return;
+                                    const blob = await res.blob();
+                                    if (!blob || blob.size === 0) return;
+                                    const fallbackMime = item.isVideo ? 'video/mp4' : 'image/jpeg';
+                                    const hydratedFile = new File([blob], item.name || 'media', {
+                                        type: blob.type || fallbackMime,
+                                        lastModified: Date.now(),
+                                    });
+                                    item.file = hydratedFile;
+                                    item.url = URL.createObjectURL(hydratedFile);
+                                    item.isExisting = false;
+                                    hydratedAny = true;
+                                } catch (_) {
+                                    // URL eksternal (CORS): tetap tampil di grid agar bisa diganti/dihapus
+                                }
+                            }));
+                            if (hydratedAny) {
+                                rebuildPreviewGrid();
+                            }
+                        })();
                     }
                 } catch (_) {
                     // Abaikan bila payload existing tidak valid
