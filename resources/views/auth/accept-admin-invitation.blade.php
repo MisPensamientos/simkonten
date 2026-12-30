@@ -81,28 +81,56 @@
 
                     <div>
                         <label for="invite-password" class="block text-[12px] font-medium text-navy-900">Kata sandi</label>
-                        <input
-                            id="invite-password"
-                            name="password"
-                            type="password"
-                            required
-                            minlength="8"
-                            placeholder="Minimal 8 karakter"
-                            class="mt-1.5 h-10 w-full rounded-control border border-line-200 bg-surface px-3 text-[13px] text-navy-900 placeholder:text-soft-400 focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600/30"
-                        />
+                        <div class="relative mt-1.5">
+                            <input
+                                id="invite-password"
+                                name="password"
+                                type="password"
+                                required
+                                minlength="8"
+                                autocomplete="new-password"
+                                placeholder="Minimal 8 karakter"
+                                class="h-10 w-full rounded-control border border-line-200 bg-surface pl-3 pr-11 text-[13px] text-navy-900 placeholder:text-soft-400 focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600/30"
+                            />
+                            <button
+                                type="button"
+                                data-password-toggle="invite-password"
+                                aria-controls="invite-password"
+                                aria-pressed="false"
+                                aria-label="Tampilkan kata sandi"
+                                class="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center rounded-r-control text-soft-500 transition hover:text-navy-900"
+                            >
+                                <span data-eye-show><x-heroicon-o-eye class="size-5" aria-hidden="true" /></span>
+                                <span data-eye-hide class="hidden"><x-heroicon-o-eye-slash class="size-5" aria-hidden="true" /></span>
+                            </button>
+                        </div>
                     </div>
 
                     <div>
                         <label for="invite-password-confirmation" class="block text-[12px] font-medium text-navy-900">Konfirmasi kata sandi</label>
-                        <input
-                            id="invite-password-confirmation"
-                            name="password_confirmation"
-                            type="password"
-                            required
-                            minlength="8"
-                            placeholder="Ulangi kata sandi"
-                            class="mt-1.5 h-10 w-full rounded-control border border-line-200 bg-surface px-3 text-[13px] text-navy-900 placeholder:text-soft-400 focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600/30"
-                        />
+                        <div class="relative mt-1.5">
+                            <input
+                                id="invite-password-confirmation"
+                                name="password_confirmation"
+                                type="password"
+                                required
+                                minlength="8"
+                                autocomplete="new-password"
+                                placeholder="Ulangi kata sandi"
+                                class="h-10 w-full rounded-control border border-line-200 bg-surface pl-3 pr-11 text-[13px] text-navy-900 placeholder:text-soft-400 focus:border-primary-600 focus:outline-none focus:ring-1 focus:ring-primary-600/30"
+                            />
+                            <button
+                                type="button"
+                                data-password-toggle="invite-password-confirmation"
+                                aria-controls="invite-password-confirmation"
+                                aria-pressed="false"
+                                aria-label="Tampilkan konfirmasi kata sandi"
+                                class="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center rounded-r-control text-soft-500 transition hover:text-navy-900"
+                            >
+                                <span data-eye-show><x-heroicon-o-eye class="size-5" aria-hidden="true" /></span>
+                                <span data-eye-hide class="hidden"><x-heroicon-o-eye-slash class="size-5" aria-hidden="true" /></span>
+                            </button>
+                        </div>
                     </div>
 
                     <button
@@ -119,5 +147,27 @@
             &copy; {{ date('Y') }} SIMKONTEN
         </p>
     </main>
+
+    <script>
+        (() => {
+            document.querySelectorAll('[data-password-toggle]').forEach((toggleButton) => {
+                const targetId = toggleButton.getAttribute('data-password-toggle');
+                const input = targetId ? document.getElementById(targetId) : null;
+                const eyeShow = toggleButton.querySelector('[data-eye-show]');
+                const eyeHide = toggleButton.querySelector('[data-eye-hide]');
+
+                if (!input || !eyeShow || !eyeHide) return;
+
+                toggleButton.addEventListener('click', () => {
+                    const isHidden = input.type === 'password';
+                    input.type = isHidden ? 'text' : 'password';
+                    toggleButton.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+                    toggleButton.setAttribute('aria-label', isHidden ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+                    eyeShow.classList.toggle('hidden', isHidden);
+                    eyeHide.classList.toggle('hidden', !isHidden);
+                });
+            });
+        })();
+    </script>
 </body>
 </html>

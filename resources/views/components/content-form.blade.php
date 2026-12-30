@@ -209,7 +209,7 @@
                     </x-ui.panel>
                 @endif
 
-                <x-ui.panel title="Caption, hashtag & catatan">
+                <x-ui.panel title="Caption & hashtag">
                     <div class="space-y-4">
                         <div>
                             <x-ui.label for="caption">Caption publikasi</x-ui.label>
@@ -241,21 +241,6 @@
                             />
                             <x-ui.helper>Pisahkan dengan spasi atau koma. Tanda # ditambahkan otomatis.</x-ui.helper>
                             @error('hashtags')
-                                <x-ui.helper variant="error">{{ $message }}</x-ui.helper>
-                            @enderror
-                        </div>
-
-                        <div>
-                            <x-ui.label for="description">Deskripsi / catatan konsep internal</x-ui.label>
-                            <x-ui.textarea
-                                id="description"
-                                name="description"
-                                rows="2"
-                                placeholder="Ringkasan pesan atau catatan pengerjaan untuk editor"
-                                class="mt-1.5"
-                                :invalid="$errors->has('description')"
-                            >{{ old('description', $content?->description) }}</x-ui.textarea>
-                            @error('description')
                                 <x-ui.helper variant="error">{{ $message }}</x-ui.helper>
                             @enderror
                         </div>
