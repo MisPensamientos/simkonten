@@ -43,6 +43,12 @@
                     </p>
                 </div>
 
+                @if (session('status'))
+                    <div role="status" class="mt-5 rounded-control border border-success-200 bg-success-50 px-3.5 py-2.5 text-[12.5px] font-medium text-success-700">
+                        {{ session('status') }}
+                    </div>
+                @endif
+
                 <form id="login-form" method="POST" action="{{ route('login.store') }}" class="mt-7 space-y-5">
                     @csrf
 
@@ -67,7 +73,12 @@
                     </div>
 
                     <div>
-                        <label for="password" class="block text-[13px] font-medium text-navy-800">Kata sandi</label>
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="password" class="block text-[13px] font-medium text-navy-800">Kata sandi</label>
+                            <a href="{{ route('password.request') }}" class="text-[12px] font-medium text-primary-700 transition hover:underline">
+                                Lupa kata sandi?
+                            </a>
+                        </div>
                         <div class="relative mt-1.5">
                             <input
                                 id="password"
