@@ -5,9 +5,14 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\ActivityLog;
 use App\Models\AdminInvitation;
+use App\Models\Content;
+use App\Models\ContentFile;
+use App\Models\InstagramAccount;
+use App\Models\Schedule;
 use App\Models\User;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 
@@ -169,7 +174,7 @@ class UserController extends Controller
     }
 
     /**
-     * Menghapus pengguna.
+     * Menghapus pengguna beserta membersihkan/mengalihkan relasi FK secara aman.
      */
     public function destroy(Request $request, User $user)
     {
@@ -179,25 +184,27 @@ class UserController extends Controller
             return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
         }
 
-        $hasRelatedRecords = $user->createdContents()->exists()
-            || $user->contentFiles()->exists()
-            || $user->schedules()->exists()
-            || $user->activityLogs()->exists()
-            || $user->notifications()->exists();
-
-        if ($hasRelatedRecords) {
-            return back()->with('error', "Pengguna '{$user->name}' tidak dapat dihapus karena memiliki riwayat data/aktivitas terkait. Silakan nonaktifkan akun pengguna melalui menu edit jika tidak lagi aktif.");
-        }
-
+        $actorId = (int) $request->user()->id;
         $userName = $user->name;
-        $user->delete();
+        $userEmail = $user->email;
 
-        ActivityLog::create([
-            'user_id' => $request->user()->id,
-            'activity' => 'DELETE_USER',
-            'description' => "Menghapus pengguna: {$userName}",
-            'created_at' => now(),
-        ]);
+        DB::transaction(function () use ($user, $actorId, $userName, $userEmail): void {
+            // Alihkan kepemilikan data operasional ke administrator penghapus agar tidak melanggar FK restrictOnDelete
+            Content::query()->where('created_by', $user->id)->update(['created_by' => $actorId]);
+            ContentFile::query()->where('uploaded_by', $user->id)->update(['uploaded_by' => $actorId]);
+            Schedule::query()->where('created_by', $user->id)->update(['created_by' => $actorId]);
+            InstagramAccount::query()->where('user_id', $user->id)->update(['user_id' => $actorId]);
+            ActivityLog::query()->where('user_id', $user->id)->delete();
+
+            $user->delete();
+
+            ActivityLog::create([
+                'user_id' => $actorId,
+                'activity' => 'DELETE_USER',
+                'description' => "Menghapus pengguna: {$userName} ({$userEmail})",
+                'created_at' => now(),
+            ]);
+        });
 
         return redirect()
             ->route('admin.users.index')

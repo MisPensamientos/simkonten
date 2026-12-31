@@ -160,11 +160,15 @@
                         <a href="{{ route('admin.users.show', $userItem) }}" class="rounded-control px-2 py-1 text-[12px] font-medium text-soft-500 transition hover:bg-canvas-100 hover:text-navy-900">Detail</a>
                         <a href="{{ route('admin.users.edit', $userItem) }}" class="rounded-control px-2 py-1 text-[12px] font-medium text-soft-500 transition hover:bg-canvas-100 hover:text-navy-900">Edit</a>
                         @if ($userItem->id !== auth()->id())
-                            <form method="POST" action="{{ route('admin.users.destroy', $userItem) }}" onsubmit="return confirm('Hapus pengguna ini?');" class="inline">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="rounded-control px-2 py-1 text-[12px] font-medium text-danger-700 transition hover:bg-danger-50">Hapus</button>
-                            </form>
+                            <button
+                                type="button"
+                                data-delete-user-btn
+                                data-delete-url="{{ route('admin.users.destroy', $userItem) }}"
+                                data-delete-name="{{ $userItem->name }}"
+                                class="rounded-control px-2 py-1 text-[12px] font-medium text-danger-700 transition hover:bg-danger-50"
+                            >
+                                Hapus
+                            </button>
                         @endif
                     </div>
                 </td>
@@ -195,10 +199,15 @@
                     @endif
                     <a href="{{ route('admin.users.edit', $userItem) }}" class="font-medium text-primary-700">Edit</a>
                     @if ($userItem->id !== auth()->id())
-                        <form method="POST" action="{{ route('admin.users.destroy', $userItem) }}" onsubmit="return confirm('Hapus pengguna ini?');">
-                            @csrf @method('DELETE')
-                            <button type="submit" class="text-danger-700">Hapus</button>
-                        </form>
+                        <button
+                            type="button"
+                            data-delete-user-btn
+                            data-delete-url="{{ route('admin.users.destroy', $userItem) }}"
+                            data-delete-name="{{ $userItem->name }}"
+                            class="font-medium text-danger-700"
+                        >
+                            Hapus
+                        </button>
                     @endif
                 </div>
             </div>
@@ -210,5 +219,46 @@
     @if ($users->hasPages())
         <x-ui.pagination :paginator="$users" />
     @endif
+
+    <dialog id="delete-user-modal" class="m-auto w-full max-w-md rounded-surface border border-line-200 p-0 shadow-xl backdrop:bg-strong/60">
+        <div class="space-y-4 bg-surface p-6">
+            <div class="flex items-center justify-between border-b border-line-100 pb-3">
+                <h3 class="text-[15px] font-semibold text-navy-900">Hapus pengguna?</h3>
+                <button type="button" data-delete-user-close class="text-lg font-bold text-soft-400 hover:text-navy-900">✕</button>
+            </div>
+            <p class="text-[13px] leading-relaxed text-soft-500">
+                Akun <strong data-delete-user-name class="text-navy-900"></strong> akan dihapus permanen. Konten atau berkas media yang pernah dibuat pengguna ini akan tetap dipertahankan dan dialihkan ke akun Anda.
+            </p>
+            <form method="POST" action="" data-delete-user-form class="flex items-center justify-end gap-2.5 border-t border-line-100 pt-3">
+                @csrf
+                @method('DELETE')
+                <button type="button" data-delete-user-close class="rounded-control border border-line-200 px-4 py-2 text-xs font-medium text-navy-900 hover:bg-canvas-100">Batal</button>
+                <button type="submit" class="rounded-control bg-danger-600 px-4 py-2 text-xs font-semibold text-white hover:bg-danger-700">Ya, hapus</button>
+            </form>
+        </div>
+    </dialog>
 </div>
+
+@once
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const modal = document.getElementById('delete-user-modal');
+            const form = modal?.querySelector('[data-delete-user-form]');
+            const nameEl = modal?.querySelector('[data-delete-user-name]');
+
+            document.querySelectorAll('[data-delete-user-btn]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    if (!modal || !form || !nameEl) return;
+                    form.action = btn.dataset.deleteUrl || '';
+                    nameEl.textContent = btn.dataset.deleteName || 'pengguna ini';
+                    modal.showModal();
+                });
+            });
+
+            modal?.querySelectorAll('[data-delete-user-close]').forEach((closeBtn) => {
+                closeBtn.addEventListener('click', () => modal.close());
+            });
+        });
+    </script>
+@endonce
 @endsection
