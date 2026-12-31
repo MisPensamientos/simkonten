@@ -23,7 +23,7 @@
                 <div class="flex flex-wrap items-center gap-2.5">
                     <h2 class="text-xl font-semibold text-navy-900 sm:text-2xl">{{ $user->name }}</h2>
                     <span class="inline-flex items-center rounded-md bg-primary-50 px-2.5 py-0.5 text-xs font-semibold text-primary-700">
-                        Admin
+                        {{ $user->roleLabel() }}
                     </span>
 
                     @if ($user->is_active)
@@ -65,7 +65,7 @@
 
             <div>
                 <p class="font-semibold uppercase tracking-wider text-soft-500">Role Sistem</p>
-                <p class="mt-1 text-sm font-medium text-navy-900">{{ ucfirst($user->role) }}</p>
+                <p class="mt-1 text-sm font-medium text-navy-900">{{ $user->roleLabel() }}</p>
             </div>
 
             <div>

@@ -77,6 +77,11 @@ class User extends Authenticatable
         return $this->role === self::ROLE_USER;
     }
 
+    public function roleLabel(): string
+    {
+        return $this->isAdmin() ? 'Admin' : 'Pegawai';
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Relationships

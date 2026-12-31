@@ -224,8 +224,8 @@ class ReportController extends Controller
             return [
                 'title' => self::REPORT_TYPES[$type]['title'],
                 'subtitle' => 'Total Data: ' . number_format(count($rows), 0, ',', '.') . ' konten · Dicetak oleh: ' . $operator,
-                'orientation' => 'portrait',
-                'kpis' => [],
+                'orientation' => 'landscape',
+                'totals_row' => null,
                 'columns' => [
                     ['key' => 'title', 'label' => 'Judul Konten'],
                     ['key' => 'type', 'label' => 'Jenis'],
@@ -251,8 +251,8 @@ class ReportController extends Controller
             return [
                 'title' => self::REPORT_TYPES[$type]['title'],
                 'subtitle' => 'Total Data: ' . number_format(count($rows), 0, ',', '.') . ' aktivitas · Dicetak oleh: ' . $operator,
-                'orientation' => 'portrait',
-                'kpis' => [],
+                'orientation' => 'landscape',
+                'totals_row' => null,
                 'columns' => [
                     ['key' => 'time', 'label' => 'Waktu (WITA)'],
                     ['key' => 'actor', 'label' => 'Aktor'],
@@ -280,7 +280,7 @@ class ReportController extends Controller
                 'title' => self::REPORT_TYPES[$type]['title'],
                 'subtitle' => 'Total Data: ' . number_format(count($rows), 0, ',', '.') . ' jadwal · Dicetak oleh: ' . $operator,
                 'orientation' => 'landscape',
-                'kpis' => [],
+                'totals_row' => null,
                 'columns' => [
                     ['key' => 'title', 'label' => 'Konten'],
                     ['key' => 'type', 'label' => 'Jenis'],
@@ -316,7 +316,7 @@ class ReportController extends Controller
                 'title' => self::REPORT_TYPES[$type]['title'],
                 'subtitle' => 'Total Data: ' . number_format(count($rows), 0, ',', '.') . ' publikasi · Dicetak oleh: ' . $operator,
                 'orientation' => 'landscape',
-                'kpis' => [],
+                'totals_row' => null,
                 'columns' => [
                     ['key' => 'title', 'label' => 'Konten'],
                     ['key' => 'account', 'label' => 'Akun Instagram'],
@@ -350,11 +350,16 @@ class ReportController extends Controller
             'title' => self::REPORT_TYPES[$type]['title'],
             'subtitle' => 'Total Data: ' . number_format(count($rows), 0, ',', '.') . ' publikasi · Dicetak oleh: ' . $operator,
             'orientation' => 'landscape',
-            'kpis' => [
-                ['label' => 'Total Views', 'value' => number_format((int) $perf['totals']['views'], 0, ',', '.')],
-                ['label' => 'Total Likes', 'value' => number_format((int) $perf['totals']['likes'], 0, ',', '.')],
-                ['label' => 'Total Komentar', 'value' => number_format((int) $perf['totals']['comments'], 0, ',', '.')],
-                ['label' => 'Total Shares', 'value' => number_format((int) $perf['totals']['shares'], 0, ',', '.')],
+            'totals_row' => [
+                'label' => 'TOTAL KESELURUHAN (' . number_format(count($rows), 0, ',', '.') . ' Publikasi)',
+                'colspan' => 3,
+                'cells' => [
+                    ['value' => number_format((int) $perf['totals']['views'], 0, ',', '.'), 'align' => 'right'],
+                    ['value' => number_format((int) $perf['totals']['likes'], 0, ',', '.'), 'align' => 'right'],
+                    ['value' => number_format((int) $perf['totals']['comments'], 0, ',', '.'), 'align' => 'right'],
+                    ['value' => number_format((int) $perf['totals']['shares'], 0, ',', '.'), 'align' => 'right'],
+                    ['value' => '-', 'align' => 'center'],
+                ],
             ],
             'columns' => [
                 ['key' => 'title', 'label' => 'Konten'],

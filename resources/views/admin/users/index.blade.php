@@ -143,7 +143,7 @@
                     </div>
                 </td>
                 <td class="whitespace-nowrap text-[12px] text-soft-500">{{ $userItem->email }}</td>
-                <td class="whitespace-nowrap"><x-ui.badge tone="neutral">{{ ucfirst($userItem->role) }}</x-ui.badge></td>
+                <td class="whitespace-nowrap"><x-ui.badge tone="neutral">{{ $userItem->roleLabel() }}</x-ui.badge></td>
                 <td class="whitespace-nowrap">
                     <x-ui.badge :tone="$userItem->is_active ? 'success' : 'warning'">{{ $userItem->is_active ? 'Aktif' : 'Menunggu / Nonaktif' }}</x-ui.badge>
                 </td>

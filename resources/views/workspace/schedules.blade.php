@@ -5,7 +5,7 @@
 
 @section('content')
 <div class="space-y-5">
-    <x-ui.page-header eyebrow="Ruang kerja user" title="Jadwal" description="Jadwal publikasi konten Anda." />
+    <x-ui.page-header eyebrow="Ruang kerja pegawai" title="Jadwal" description="Jadwal publikasi konten Anda." />
 
     <x-ui.panel>
         @if ($schedules->isEmpty())

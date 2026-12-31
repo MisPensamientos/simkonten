@@ -120,17 +120,23 @@
             font-weight: bold;
             text-align: left;
             padding: 6px 6px;
-            border: 1px solid #374151;
+            border: 1px solid #1f2937;
             font-size: 8pt;
         }
         table.data-table td {
             padding: 5px 6px;
-            border: 1px solid #9ca3af;
+            border: 1px solid #1f2937;
             vertical-align: top;
             word-wrap: break-word;
         }
         table.data-table tbody tr:nth-child(even) {
             background: #fafafa;
+        }
+        table.data-table tr.totals-row td {
+            background: #f3f4f6;
+            font-weight: bold;
+            color: #111827;
+            border: 1px solid #1f2937;
         }
         .text-right {
             text-align: right;
@@ -211,19 +217,6 @@
         <div class="report-sub">{{ $report['subtitle'] }}</div>
     </div>
 
-    @if (! empty($report['kpis']))
-        <table class="kpi-table">
-            <tr>
-                @foreach ($report['kpis'] as $kpi)
-                    <td class="kpi-cell">
-                        <div class="kpi-label">{{ $kpi['label'] }}</div>
-                        <div class="kpi-val">{{ $kpi['value'] }}</div>
-                    </td>
-                @endforeach
-            </tr>
-        </table>
-    @endif
-
     @if (count($report['rows']) === 0)
         <div class="empty-box">
             Tidak ada data yang sesuai dengan filter yang dipilih.
@@ -256,6 +249,19 @@
                         @endforeach
                     </tr>
                 @endforeach
+                @if (! empty($report['totals_row']))
+                    <tr class="totals-row">
+                        <td colspan="{{ $report['totals_row']['colspan'] }}" class="text-right">
+                            {{ $report['totals_row']['label'] }}
+                        </td>
+                        @foreach ($report['totals_row']['cells'] as $tcell)
+                            @php $tAlign = $tcell['align'] ?? 'right'; @endphp
+                            <td class="{{ $tAlign === 'right' ? 'text-right' : ($tAlign === 'center' ? 'text-center' : '') }}">
+                                {{ $tcell['value'] }}
+                            </td>
+                        @endforeach
+                    </tr>
+                @endif
             </tbody>
         </table>
     @endif

@@ -142,8 +142,8 @@
                                     <p class="truncate text-[13px] font-semibold text-navy-900">{{ $currentUser?->name }}</p>
                                     <p class="truncate text-[11px] text-soft-500">{{ $currentUser?->email }}</p>
                                 </div>
-                                <span class="shrink-0 rounded-pill border border-line-200 bg-canvas-100 px-2 py-0.5 text-[10px] font-medium capitalize text-soft-600">
-                                    {{ $currentUser?->role }}
+                                <span class="shrink-0 rounded-pill border border-line-200 bg-canvas-100 px-2 py-0.5 text-[10px] font-medium text-soft-600">
+                                    {{ $currentUser?->roleLabel() }}
                                 </span>
                             </div>
                             <x-separator />
